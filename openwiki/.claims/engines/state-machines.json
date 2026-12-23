@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:4ce7a738cd9bbdf8bbcb0a5c8b2466003d4a37e0d3bce2c0e3115b24cb43c28d",
+  "claims": [
+    {
+      "id": "claim_d78e8e384fc644c7bbd30b48f5126a00",
+      "statement": "can_reach states that from every reachable state satisfying `from` the target stays possible, and it needs no fairness assumption.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/statemachine.py#L225-L234",
+          "version": "repo-lines-v1:sha256:c4ac587b3189c468f5685e4714b52d56c18fa2b9b4b99cffc32b28cfbe5f3f5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5N2I0N2JiODFjZTkzY2JhNjdhZmMwODY5OGE4MGNmYTA5M2E4NjY3ZTljOWY5NjUzMzc4MThkNjU3OGQxODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjYWNiZmQ1OTlhN2I4ZTEwYjdiNWY3MjQ5YTYwMDczOTZhZWRiZmU1MjhhMjBlNDhkYzA3ZmI5ODg4YjkzMDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcwMWU5OTE0OTA4NzcyODMyYTUzNWRlMTU3NzMzY2E1NDQ2NzE3ZmRiYzM1Zjk1ODAzNTIxOTNiNWVjY2JjODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU3ZDBiNDA1ODYwYTRkOTQyNGIxYTdkZmU5ZGI0YmNjODY3NTZlODVhMWU2ZjE1YzYzNTA5MDQ2MmYzNTFjMjUifQ"
+        },
+        {
+          "resource": "repo://src/logos/runners/statemachine.py#L3-L5",
+          "version": "repo-lines-v1:sha256:2d9359e9c507b6309167e01ff83c063f06c682fdd02b923853ab439a7c2ff20f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZlOWRkZTk2ZGQwMjNiZDAyOTRiNjBlMzZhMDY5NDYxNDc3ZDBmODQ0OWE2YTkwZDY0MGE1M2RhOWY2YzM2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwM2VjZGQ0YTRkMTBmMTljNzNmZDQyZmQxMjQzN2ZkMzM1NGE4MjY4MTYwNWRhNTI1NWE5N2EzOTA2OGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzliOWU2YmRhNGRmMTVjMTlmYjZiNWMwZTU1MTIxNWY1MDhlZDEyNjI1YjE5YzA1MzRiNWU4N2EwY2RkMTBkMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f96a4cdf46ac4a179d356db772366b21",
+      "statement": "When exploration stopped at a bound, an unreached state is reported as unknown and not as unreachable.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/statemachine.py#L151-L153",
+          "version": "repo-lines-v1:sha256:9ef3e186d6cc70d2fec7b09337ac30360e46fb0810405d71e719c705d05d623e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZjODQ1MWVhOGQ0OTkwYmZjYzUwZmM0MWQxMzQyYTVmZDEwZjQ2MGE4NzYzMGNjMjYyNjMwZmVjYWI4MzVmMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjZhZDA1MmM0NGI5NTNmMGQ4MzI4NmEyZGRkZWMyMTg1ZTdmMTg5ZGIwZTRmNTAyYzZmMDZmMzQ3NTg0NTRhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2QwNTU5MTEyZjg4OWIxNTkxZjI0N2YzODhkYWVmZjkyN2FhYzlmMzU5NTY3MTBmNTYwODBlOWRmMWJhZGY5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzc4NzU2NjQ0YTkxMmI4N2E4NGI0MjRmNjZmOGFlNGQwZGM0YzkxNzQ0MGYwZDYyYjM3N2JhYzUzMTM3NTIyNiJ9"
+        },
+        {
+          "resource": "repo://src/logos/runners/statemachine.py#L218-L224",
+          "version": "repo-lines-v1:sha256:66694a7373804319769745d656dbf74a585161b66d275a1ed54042a5a08e0a08:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjQ4N2FhZTkyMjUzNDNiZjUxOWE0MzQ0NmQ2MGM5YzNkNzA3NDQ5YTI3YzMwYWQ5ZGUwYTcxYzVlNjZmYTUyNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2U5OGMzNjk2NzMzN2UzMzQ4ZjFmODE3YzdiMmMxNjZiZmQ3NzdhNDU5OTExOTliMjI2ZGRiYzJiZWRlNTYyMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjEwNzA4Yzk5ZjJiZjY2MDVhZDIzMGJhMWIwOGM0MmMzYmY4OTVkMmE3ODMyOTgwYjRlNTJmYzc1ODhkYjVhNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzE0MjlkZTRmZTdlZjRmMjZmZDVjODVmNTk5Yjc3MmYzNmI5NjRjNmQzZWJhY2NjMTM3ZDg3ZTEzNjU5ODk2YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_30215471a35547d2b16a33a1936a347d",
+      "statement": "TLC is run with one worker so that its first counterexample is a shortest one.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/tla.py#L79-L82",
+          "version": "repo-lines-v1:sha256:930343d340413f94315f5e6031b4f6fbbce27ca3a727e2b6fb018183e31538ac:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzNhMWRkZmI1ZjBjZjE5NDg5NTk2NjA5NjUyNTBjNGE3MzgwNTY1NGNkOGYzNWMzMmM1ODNiNzk4MjJlMzE2OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDFjNGUyNjgzMTZhNTc4ZTQxZjRlYWQyZjkyMTQ3ZjA3YmZhNWI1YTFlYTk1NzJjMzk5YmVlNmUxZmJlYmJkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2I2MjlmMGZlYWZiYjZhNDEyZTM3NjYwMjg3OTJkYzkxOThhZWE2ZTFmYjUzODUzNTU2OWNhNWQ0ZjUyMmMwZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDUxMGJlYzk4ODFjOGQzOGY5ZjA4YzI4NGQ2ZGM2MWJkZjIwYjIxNzNlZDVmNmQwMTFmODExZjYwZWY0ZGQzYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d2a5a7ffa76c4bd498753f4c8e4ff0a9",
+      "statement": "A completed TLC run is still vacuous when no step is taken or some action never happens.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/tla.py#L104-L107",
+          "version": "repo-lines-v1:sha256:d979deaf0425da23aa2e9fb081a20f9cda7caf5757b0833d0268aac08a9e9d10:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjg3YzkxNDg0Y2FjMDQxYzNiNDgzYzg5OGQ4NjlkZjAzMjBiZjVlMzRhMjg2NzMxZDYwNDEyOTQ1NDRlYWEwMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2RlODZhNzZkOTRkN2RiZjkzNjdmMzYxZTUwMjAzNmI2ZGVjOGI0NTQ2MWRiMDk1NDIyNTU1YWQxN2Q5MWEwZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTgwMTIxMzI3YjE5NDM5NjIyMmIyNzJiZTFiNmUzMmU0ODA4OGY4YTRiNDU2M2JlMjk1NDEzMTFhM2Q2MDA3MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjdjZDYyM2M2ZTRmODA4YzJhNzNjNDA5Mzg0NGViNmY4ZTliZTA4YjY2NWU2YTliZjE2NDdhYzNhZGNhNzdiZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_04804532ced54af19d3c509f032b21de",
+      "statement": "Apalache results are bounded by the run length and never exhaustive, and temporal properties are listed as not_checked.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/tla.py#L173-L174",
+          "version": "repo-lines-v1:sha256:8b6c6a892c1101d7af5b45d6df3a71e7bae2a9550563de9756d551dc0b179209:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQzYTU0OTM4MTBjODkzN2NkNGNmZjhkNDdmNTBkOWY2NTRiYjY0ZGVhNWFiZWQ4ZjcyNmM0ZTA1NmFlODI5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZiYjQ1MTZlMWZiMWYxZTZiMzdjYzE3ZmZhMGZmYTA1ODkyOTA0YzUyMjY1NDIzNjMxNmIwZjdiYWRhM2NkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2E4ZGM2NmMyOWM2ZjZhOGI2ZmFhNjkwMGNhNjJmMTI1YzRiYTk5ZjExZjAzNDdiMWJiMjkyOGQ5NWEyOGM2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTExMjQ5MDEwY2MwMmVjNzljMjZlN2NlOTgxNTVhNmEyOGEyZTU0NzlkZTZkYmY2N2RlNDFkYzY5YzNiNjFkNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_733b7f1def44404cb428209c2347b912",
+      "statement": "Only invariant properties can be lowered from logos.model-v1 to TLA+; others raise UNSUPPORTED.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/tlavalue.py#L124-L126",
+          "version": "repo-lines-v1:sha256:9b35b36e20910777785380fbc69cfd592f0a292481a860b7e32b5f78479dfb7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjQyNmY4MTIwNTFlNDBiMGI1YTEwNGM4NTExN2Q1NWM5ZjZmM2E1YTliY2VhMGNmMTdiMTEwYTAxNTg0ZmNjMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQyOTllYzkwYzM4N2I3ZTMzYjA2YjliZGU2NTg0NjI0MzEwMjJlOWFmNmQ2Zjc1ZWEzMWY5N2JjZjhhMDgxMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2E5NjA3ZTQ3YWRmZTE4NTM2M2Y4ODkxYjE4Mjg4NTk5ZGE2YTNiNjQwOWM3MDllYzRmN2VkYWRkNTkwZTdmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzlhM2I3ZTkyY2M1MzlmOGQ5NzExMzhlMmE0YTA2YWNmMDY4MWVjM2VlMWM2N2MwMzMzODBhNzZhYmFjYWNiMSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:24:33.435Z"
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:64bbd090fb58e8e6ef27f25ce248641ecaede782f8ddd2805c083ebfa06a79e1",
+  "claims": [
+    {
+      "id": "claim_c49999ca62b6497bacffb495d2897a88",
+      "statement": "The overall status of a receipt is its worst claim, in the order PROVEN_UNBOUNDED, VERIFIED_BOUNDED, UNKNOWN_OR_TIMEOUT, REFUTED, and no claims at all count as unknown.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/receipt.py#L13-L19",
+          "version": "repo-lines-v1:sha256:bfabd62e10abed57eacddda6846d5878e2af07f493a3b79fdaf5d5cec2c2de04:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQxMGU0NGQyMTQ0NGQ4MWU5N2M1NzUzMWE2NjEwZjlkNzkxNjdkYmYxNjBhMGEyNTU4OTc1ZWFmMGE5MjhkOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg1NjZmYTEzMTliODMxMTVmNGJlZDgyNWRmM2EyMTg4NGIyNzc0ZGFhZjdlYzI3NDVjMzEyYWFiYjA3Y2FjNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmFhNmVkNTJiOGIzYmVkNjYyMmFkNDljYzQwYTE0YmY4NTgzNTllNTE3MmI4YTMwODk4Nzg2ZDcyNWFlYWE3YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjZhZGM4MjQ1ZGRhNjYzNmY1ZTBhYjA1MDgzOTIzNjVhYjYxNjQ0MjRjMTNkZDk5NDI5OWYyZmUyNTkwNDY3MyJ9"
+        },
+        {
+          "resource": "repo://src/logos/receipt.py#L65-L66",
+          "version": "repo-lines-v1:sha256:16a0c8afea67a1192607fe8cbeb1c9f93ce08802cd69fc57e8450d7137f840ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY2OWQzZDYzMWU3MTA1NGUwNjM4OGVlYTA3ODVjY2YzZmMyNDVhOTk3YjU3M2Q1M2M3ZDY1ODJjMGQ2OGZmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODI1ZDMyNmI0MDg0NjhlYTU4ODE2ZDZkMTE2ZDQ5NGYzZjJhNDE0NWQyZWRlZDBhYWNmZjYzMDI1MWQwYmQxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODljMzUzMjcyM2IxNzUyNjc2OGYwYmM4NGYyNzM4MmVjOTAwYTRmODQwNWExOGZmYjkxM2E3MTJjOTE0MjU5YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE0ZmVhOTY4OWQzZWZmMWMxOTllYTNkZDYxMTkxM2Y4YWNmMGI0ZTNmYzY0Y2NkOTNiNmRjMTQ1MDJlZTYzYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ea7cbb16a8174d0b9eccd1ab4c340870",
+      "statement": "receipt_id is a digest of the rest of the receipt; it reveals later changes but is not a signature.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/receipt.py#L90-L95",
+          "version": "repo-lines-v1:sha256:51bcbb578e8e55b3bf8cc40b3ac2c655e9855bdb811480f026f2397737f3261f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjQ4MmY0ZGFhMjE1M2U5ZTNkOWM0OTI2NTJmNTVmYmYxZTRjYzhiYmE4OWRhZjFlMTliODkxMGNjOGRmNWVjYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzExMjhlNmJkN2FmYTllNTNjODM4MjhmZjcyMDkwODA5YzYxNzdhMmYwYjliMTc4N2VkNjNjZjJlZTQxNmExYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTVmNTdhOGFlZTM2Zjc2ODc5MmU4ZDY2Yzk2NmI2ZGZmYTBkNWUyMGM5ODM5NTJjM2Y0M2ZjZDgyMzg1NTlmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c0040d031a044ea8bd12224f6a5ba5d1",
+      "statement": "A counterexample's digest leaves out its source engine and the minimal flag, so engines that find the same run agree.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/counterexample/__init__.py#L21-L23",
+          "version": "repo-lines-v1:sha256:6011da6ffe0a42bf3894ad4dcd05d7bd5826e37782b8a0cfec851fb672c8c58a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWI2ODI4YjI0ZjFjYzUyYTliNmViNGEyZjgwNTk3ODI2Y2I3Y2QwOGViM2RjOGNmYzNjZTgwZjc2YTY1ZjY5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTFjMTM1M2Q1ZDg1NTk0YzQ4OWFjY2M4ZWE1MjBlYTEwNGU2NWZkYmM2MTdiMjc4NmQ0YWNmOWVkZjg2YTY3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI5MzA1M2NmNzk3MmQ4YWY2ODM3YWMzNjhlYzYzZGNkMTUyNjllNWFmNzI0ODFhN2ZmNjhmNGE4YzJlNDViOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_91e585c7c5bd449b80d8e7b37861d411",
+      "statement": "Digests are SHA-256 over canonical JSON with sorted keys, compact separators and no NaN.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/contracts.py#L61-L66",
+          "version": "repo-lines-v1:sha256:118e3caab07ece63c2e323065eb8cab03fe172e7b222a6a1201ed3582a376d9a:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWMyYzhjYTBjNGUzYTIxZGYyOTU2ODQ4ODc5OTJhNGZmMjkwM2ZiZjY4YjYxY2IzNTg4ZmM1MWQ5MDVhNzZkYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGJkYmZmNmY5ZGVkNTMzMzUwZDBhZTdlNGM4Njc3MDYxZDkzOTVhOTQ1NzAwNGI5ODRmMTRmNWM5MTBjYmZjMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDhlZTIyMzgzZjUzZDFlZmY5NDAzMzA4ZTk0ZTU4ODk5N2RiZDY1ZTc1OWIzZmUxM2U5Y2U5M2VmYTdkZjAzZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzdlOGM3ZWQ2NmRlMjE1ZjgxMzRkMTI2ZmQ4NjY3ODJiM2I0ZjI0ZjJjY2UzZjMyZWU1MmZkOWYxMjgxYTg1MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_89dbad14b55749b78470096a590da1f6",
+      "statement": "Contradictory Z3 assumptions and a state machine without initial states yield VACUOUS_SPEC_ERROR instead of a pass.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/smt.py#L148-L150",
+          "version": "repo-lines-v1:sha256:a380e82ab41668b02dc8c0f2c5d738a98eccb30f1f41fe7bbdb8a20c153e516c:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmM2ZTBhNzg4NmMyMzk3ZGQzN2UwZTliMmFmNDc5NGU1YzVmOWQxMTJlOGFmNDY0MzEwODI5MWM4MjkxYmFmYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWJkZDJhNjYzMjljOTM1NjU1MjU0NWIxMDBmZDhmYTcyNGFkMzNiNTJjMzhjMmY2YmY0NDhlYzllNGIwMGM3NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDI4ZWE4M2QwYTJjNjc1YTcwMGY2OGRiY2NlYzVhYzdjYzBjZTJkNjQxNTM4ZDM5YWJlMTg3ODhjMDdmY2JmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzdiYWNhYTg5M2IzMDJhODhhZGY1NzIwMDUyNGQ2ZTU5ODcyOTQwMjExNzk2ODdiYmYzOGMxZTI2ZDM1ZWJiNyJ9"
+        },
+        {
+          "resource": "repo://src/logos/runners/statemachine.py#L192-L195",
+          "version": "repo-lines-v1:sha256:e670fa3dfc79fa3c4968dcc5525350132ec3d72ec34b2e2c88754edcbd8b27c1:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjg3OTE1MmFiNjUzMGQxZjE5YzUwNGRkMDRiOTI5NGZmYTRkODM3OWQyODZkOTU2MjcyMjVlNDkxYWE4MTAzMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDhjNjBhOWIyZWExNDRlMTViMzU3YmUyMDNmYWIyNGYyNmViY2NhMmM3NWVlODRlMTM0YzQzMTRhNWRiZDRkYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDk4MjUyZjhmM2NkZDY2N2UyMTE0NGY1NmEzZGE4ZjI0YTNhNWUzMGE3MjczYzNhODQ4MTU0MDhlMDIzM2VkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGEyOThiMWIyN2FmNzBkMzQ2ZTg3ODMxMzJiZjhhMDFiYzA2ODI2M2RlNzBiNjY3OWNmYzlmYmNkZTVlNWUyNyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:24:33.435Z"
+  }
+}

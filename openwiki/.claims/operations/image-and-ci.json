@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:25946dbd11de9255c653a7e2f904bfbaa2c589ad951bc4579ccb72f329bfcd7a",
+  "claims": [
+    {
+      "id": "claim_332df63bea694b1780ba444f660acf1c",
+      "statement": "The image build runs every proof once and stores the receipts, because the pod has no checkout of the repositories that some proofs read.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L34-L44",
+          "version": "repo-lines-v1:sha256:75919ee783fc9eaf386973f48d0dadb9f2904ac445bccb0eeb02dfa159fa59cb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhMjM1YTgwZDgzZTg4ZmExODZhMmNlMmQ1NzM3YTA4ZTAzNmY4YjZlNWIxOTQ0MzlhYzIxNmQ0MmIxYzYyODEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2MjNlNzFmNjBlMjc4NzQzYzdmNjViNjBjZDg5MGM1NWUzZTc2MzRkNDJmZWI0N2M0ZTIxZWNjZDAzMDEzOWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkxMTc1YzcwNjFkNDZhMjAyODQ4NWRkM2FhMzYzNmU2NmE4NmFjNmE1YmE1OGQyOTc0M2FlZGMwN2NmMmQ0MmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwMjY0ZGMwMjc1OTRlMTcxYzNkNmYzNzQwZGQxMTY4YjI5OWY1MTRjNWJhY2Y4ZTA2NzJiNWVjNTM4YWVmNDYifQ"
+        },
+        {
+          "resource": "repo://Dockerfile#L46-L51",
+          "version": "repo-lines-v1:sha256:d0519459c2946832409af85efdae8fb5dd37e6517dcc920b1ece52625a56338f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmY2ZGNkNmMwMjA4ZmY3YTE4MDAzYjRmNmM3OTQwZGRlMWQ5ZmU0Njk5MzNmNGE0YjU5NTQwODgxNDlmMTcxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTM5OTBlNjBhZWViMmQzMmRjNmMzYmJlYzk2YzkyNGVmYmI5MTZkNGM1OTYxMjVjZTg1YTNiOTI4ZmI5ZDUwYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWRjOGNiNTIyYjNkZDZmMWJlZTcwZGNjZmY3YjI4ZDZhZTZlOWNjOGEwN2E3Yjg4YjAwYzgzZjZlZmU4ZDUzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGFiMzk1MmJkY2MzYzlhYzJiZmIzNGY3NjY0NTk3ZDJjZTk5OTRlY2JkMjVjZjUxOWY2OTUyN2VhM2U2YWYxMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a918c665b945435e8866e16cd4c584d3",
+      "statement": "The build accepts refuted proofs but fails if a proof has no answer or its receipt is missing.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L40-L44",
+          "version": "repo-lines-v1:sha256:ea3f2b1d8ab2af67d3a1caae91648c156274e74a85f3c2286d74d6c9b4e7d0cb:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg4NmU4MTk1MGM0MzU3OTgwYTc5YzYzNmUzNTQxYjdkNjkwOTNjNTUxZDkxYmZiNGJiZDM5MmEyNTE5ODM2OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTYyM2U3MWY2MGUyNzg3NDNjN2Y2NWI2MGNkODkwYzU1ZTNlNzYzNGQ0MmZlYjQ3YzRlMjFlY2NkMDMwMTM5ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODMzM2RkNmE4YWRiMGIwNzFkYjY2NGEyMjg4ZDhjNWQ4NWJhMmQ3ZThlZjcyZjczNjg3M2VhYjRjOGZlYjBjMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTAyNjRkYzAyNzU5NGUxNzFjM2Q2ZjM3NDBkZDExNjhiMjk5ZjUxNGM1YmFjZjhlMDY3MmI1ZWM1MzhhZWY0NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ec628f6d88dd46c2a0311c935a283d9c",
+      "statement": "scripts/offline.sh runs all models and sabotage tests without network on a read-only file system and requires them to finish within 90 seconds by default.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/offline.sh#L10-L14",
+          "version": "repo-lines-v1:sha256:c2e8e6ae42b27bd5e17ac8894ac8f6945cf66534d9a45643fb36bde8883859ae:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGUzMGM3NTZlOTdjZjE4MWNlY2NjY2E3ZjQwYTg3MzVhMzYzNjI5NzgxNjhlOGI3NzNmZWNlNGYyZTM4Njg3NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmM1MmIyMTYzOTNmMTI1YjkyNjIxNmI5Y2U1Y2I5NzUzYTFhZDEzYmQyNWU0MDQ0MmM3ZmU3ODMwYTk0OGJjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGI0Nzk0ZGY3OTIxZjEyMDk2ZTJiYTJhNzAxNWQ0MmVhZTFlYjFhODY2ZjU3NjZjOWFlZGJjM2FlMWZkOWE0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDRiZDNlNGI2ZDMzYWIzZWQyYWE0ZmFkMTcxZTY5OTQ1NDBlNDRjZjk1NTRhZGJiMTM4YzNhZTI2ZGJlZTVlNCJ9"
+        },
+        {
+          "resource": "repo://scripts/offline.sh#L25-L34",
+          "version": "repo-lines-v1:sha256:bb1519a258ff5dffdec89ffea282f61ffc662a554ced41b58966b741ab158f5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2Njc3NjU3ZmRjYTBiZjZlNTViNjNiNzhkYzg3MWU0NmVlZDcwZjI3NDVlODUwNzM1MTJkYTVjMzIwZTcxNTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3Y2E0OGIzYjk4NjBiNjYzM2M3OGI3ZjMzYjAyMDEzZDFkZTlmNDFjMmVhNDg2ZmVmNGQ4ZjM0YmU3YjA1NGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdlY2Y2OWM3MjRkOTliOTRiN2Y5YzAyOWQyNWEzY2YwODBmZmMxMWIyZGM1YjU2OGE1ZTQ4NjQ4NjRjZjBlMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://scripts/offline.sh#L6-L6",
+          "version": "repo-lines-v1:sha256:95be4c1033b420cd2ce088f58256c5dbadafb872aa0875eadd4ea9f1ebc992ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTViZTRjMTAzM2I0MjBjZDJjZTA4OGY1ODI1NmM1ZGJhZGFmYjg3MmFhMDg3NWVhZGQ0ZWE5ZjFlYmM5OTJmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTViZTRjMTAzM2I0MjBjZDJjZTA4OGY1ODI1NmM1ZGJhZGFmYjg3MmFhMDg3NWVhZGQ0ZWE5ZjFlYmM5OTJmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTg0NTAwOTU1MGE0OTM2N2EzMGNmMTc2MmJkNmRjNzhkYzc5ZTUxZTEyMDJmZjcwNWRkNTY3Y2U5ZDRlNTVmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGI0Nzk0ZGY3OTIxZjEyMDk2ZTJiYTJhNzAxNWQ0MmVhZTFlYjFhODY2ZjU3NjZjOWFlZGJjM2FlMWZkOWE0NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c4bc9eaa76f8460ca5268bb6858694a1",
+      "statement": "CI runs ruff, mypy and pytest on Python 3.11 and 3.14.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L12-L15",
+          "version": "repo-lines-v1:sha256:896acfe8a521e6973999090f96cb96dd8444986dbfba2c46d97feed82af99250:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWExM2ZjM2M0ZjhiM2VjOTlkYjM3NWNiYTViOGYxNTVmM2M5NGJkNmE3OTFiMTBhMTBhMjY4MDg4MGI0NjU1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdlZTAzNzRkOTkwMzcwMTY0ZWZkOGNkYTk2YjYwZjFiNTY3Nzk2NjFiMmU3NGY0NDc2OTg2ODg1NTRkNWFjYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjIyYWE1OGU4NWM1NTQyZmVlYzc1NzZkYjU1MTdlNmFmZGMxOThjYTAwOGJkMzdkNmNkODBmNTM4NzE2MjgxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjk2MjJjNDRmNjAzMGJiODE1YTI0NmQ0MmE0OGI5YTQ5OThhYTE2Y2EzYWZiMDA3M2E4NDYxZWE1NDNiZWFjYSJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/ci.yml#L34-L38",
+          "version": "repo-lines-v1:sha256:d21d68a1fad4ab7cf3d8c30a4e442f822995e4a1e4d9898ce03070f7bf6afc53:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDYxNjYyMWY3MjZjZTYxMTAyYmRhZmQ2MjcxYzJkMjU5ZDU1ZDJiZmQyNjkwY2JmMzc3NGZlMjQ5NmZhNjUyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRmN2NiNjhjZmFlNjc2MTMwZDgwZmUwMzBiOGEwMzY0NDhhNzY3NDZhYzQ5OTNmNzc2NDI1NzUyY2Y0NzI5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWFmZjMwZDYwNTM1MWU4NTQyY2FhMDFmYjAxMGEyZGVlYzAyZDE1NTNhMDhlNjMzYmJjM2Q1NzQ4YjVhMzg5MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_42ae6b6dc39441e5bdd34bcdf531d50a",
+      "statement": "The image is built through Oikos' publish workflow, which signs and pushes it on main.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/image.yml#L1-L3",
+          "version": "repo-lines-v1:sha256:0fd8cd8138722ea7ce625104b8b646208df93c2bbb79d9c6ed5d2f112bfb045a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTgzMGI4ZDg4MzYzNmVkNzM0YzYyZjgwMGM3NjkyMDQzNjY1Nzg3YWZmYTcwNGVjMjNmMmEyYmRmZWE5YTM4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTM0ZmNhNjUyOGYxY2U2NzIyOGE5Zjk3YjZhNTlhYjkwODU1MmRkOTdhMDkwZjc0OWQyODRlOTk2NWY4NzEyMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDEyYTAzOWI1MGYyNmMzYjgyMGU0M2Q0ZjcyZTQxMDg5MDk1Mzk0YjJkY2QwZTkwMjdmYjFhMDViNzQyNDhiNiJ9"
+        },
+        {
+          "resource": "repo://.github/workflows/image.yml#L9-L15",
+          "version": "repo-lines-v1:sha256:8d52795022ceba2aaaac428f8cb0ca818cea17cf0f6aab31a438d9f36dbf4013:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTlkODAxNTRlZDQyZmM1Yzc3OWIxMzMxNTc4YjU4Yjg5YzgwMWVhY2U3NGYyNGNkNDhlYjRhMjM1Nzk0MGE5NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzUyMDRiMzI5YzRkYzA0MjZlMmFhOGYzOGZiZDIyZjU4YTRiMDVlMzg3YzNlZjliOTg1M2Y2YWYxNTcxZWEzZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjQ5NjJjZDIzZjE2NDQ4YWU5NDg2M2VlNzdhMmEwYWFjN2JlNjE1ZDgxZmE1MzA0NjY5NTkxYThlMWE3MmEzMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:24:33.435Z"
+  }
+}

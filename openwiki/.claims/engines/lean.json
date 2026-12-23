@@ -1,0 +1,58 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:66253562ac4bfb8dd4329a2eff1e18673524e98c19c321236cd504369b840670",
+  "claims": [
+    {
+      "id": "claim_2cd56d4871984e5ab33eab6bff629f1a",
+      "statement": "After building, compiled Lean modules are checked again with leanchecker and then audited for axioms with the source files removed.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/lean.py#L91-L105",
+          "version": "repo-lines-v1:sha256:a4ef83972b60aa320880a7d984d23f00387254230d40147252ead921a57056fc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5MjhiNzdjMGMxYmM2N2NhYmI3ZmFiMzg5YTE1NTRjYWI1ZjYxMmJhZTMwMzI3NGM1OThkY2RhOGRjNTNlNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5ZDRlOTNhYTA1NjViOGRlMjk0OGZkMGEzMDE2OWY0ZWQ3MzQ2MGVjODBkODM5OWFlYTI1ZjNjMjA5MDUwNWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwZThkOGQxZjI0ODg2NGEyZWZlYzc4NmJmYTY5MGI3YjQ5Njc2OTliYTRiNjJlOWVlMjE3MjY4YmE5YjA1ZjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA4MDYyZGU2MTk4YzFmODAxOTQ1NWE2Y2MzY2VhYjJlNDZkNDNkYzY2NzAzNGIzODY5YzgzODBjNDhiZmExZDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c5e758706c146a98497bfab28ecce57",
+      "statement": "Only propext, Classical.choice and Quot.sound are accepted axioms; any other refutes the proof with UNPROVEN_AXIOM.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/lean.py#L110-L117",
+          "version": "repo-lines-v1:sha256:b6b0e07f3d92debec9a63118e5d14ad7e98ecf2a4a711a06bc2a0e55b61d7180:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWUzMWU3NWY5ZDliNGZhNjliMTU1YzdiODU1MmNkZDg4NzAzZmM5MmJmM2IxMWFlMzEzZThkMDZkMzJiMzg5MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQxNWMzNGM2NDQ3ODRkZGQ2NTE5ZTk1OTM5YmRmOWNjYTdhMGE1MzExNzU0Yjg1MWI4NDMwZjViZTUyZjk4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzhjZmZhZTU5MmYzOTYzMDkzY2E0ZTliOWE5ZGFmMjJmM2RkNzQxMjU3NjI5YWM4YmE4MDFjZGU4YTYzZjIzMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTBiZWJiZjdiYTM2ZjNmYjhjNGE1MDE3MWVjNTdmMDNhYjM2NGM0YmQzMjgxODZhODVjYzE4MGVmNmI0Mjk1OCJ9"
+        },
+        {
+          "resource": "repo://src/logos/runners/lean.py#L19-L20",
+          "version": "repo-lines-v1:sha256:13b4278d126a50608847d8d7c82fe0a888c4445a108f7fb114bb67fd3895f5dc:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzAzZDQ3ZDg1N2RjMDhmMzQ1NTdmMzY2NjA5ZmExN2JlZmZiZGQ5ZDI4ODIwZmM0ODEyODBlYjFiYTFmYmIyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQwZDNmZTc0Yjg3YmE1NTExN2IxN2IxOGFmNWRlY2ExNWJmM2Y5MzYwZWU1YWM3NDcyMzMyNDI3NzdmZDRjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzAxM2MxZTJlMzk2MGQzZTQyYjNmOTI1M2U0Yjk0ZjkwNTQxNDMyMTIwZDI4ZmM3Nzk3Nzg5NjE3NGY4M2MyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDgzZTNhZDE1MGRlZmE4NmQ1ZmNmMGVjMTM0MDcxNmIyZTExNGFjNjEyYjQ1MTllYzNjY2U2MDIxZWQ5Yzg0NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_dc95831068e14baeb1032b75b793dec3",
+      "statement": "Lean text from a client is refused with SANDBOX_REQUIRED unless Bubblewrap is in use.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/lean.py#L65-L75",
+          "version": "repo-lines-v1:sha256:33bcbe26c310806dd2063bfca8eabec32b7ca76d5107005d55b94790491768e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIxYzdjMmU2OTg1YjNjZWIwYWI0NGU2NWRhZmI5ODFiMGU2NzBmMmQzZjNkZWJkNjhhMzkzMDA4ZmUzMTU1MjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmNjQ5YTU0ZWVmYmYxMzllNWY1ZGYyODExMWVjNWE0MjZlMDMyYmRjNjFjM2YyOGU1MzQ4ZjllZWY2ZDI5MjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0NTI3MjI4YjAxODdlZWI2OTkwYjY2M2EwOTRhNzZlMTllNjk2ZDY5Mjg2ODlmYTdjMzc0ZTdlYmU0NDJkZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYzNzg0Y2RmYWU4NDExMzhkODAxYWM3ZjNmYWI0YmQ0ZWMzZmQwM2QwYzk3MWQ1N2QxNjJmOTgxNTIxZWZmYTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_26d54e1b658844bd8bc791e5c97d092d",
+      "statement": "The audit imports compiled modules and lists, for each of their constants, every axiom reachable from it.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/audit/Axioms.lean#L2-L3",
+          "version": "repo-lines-v1:sha256:9201538adabfddf7deab03f584060fd0da2aca73c7ae84343280acc26240cb46:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc2MWRkMGViZDJmNTY2MzI0NzRjNzI5YzFkY2U5NTE0ZGJjYjVkYmU0NDhiMjg3ODY1OGMyM2Y1YzEwZmFmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzBmNzI4ZGVjZTVlMmJmNTBjY2VlZTNiMDQwNTFjOGQ1YWVmMmMyMGRlMDIxZTk4ZDE0ODNhZDdjMTExNWZiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjEsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjlkNjQ2YjFlMWI2NDk4ZWM0MTMyODZlOTMxMGM1NjRjOTkyZjZmZDY0NzlhZTljYzllOWNkZDI5MDU4YWI3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmFiY2RiYzA3NDBiYmIxM2Y1ODdhYTBkZGYyNWVmZWNmNzI5NmExMjI3YWVjMjg3ZTVjNTgyOWMxMWZmNjhjMyJ9"
+        },
+        {
+          "resource": "repo://src/logos/audit/Axioms.lean#L24-L40",
+          "version": "repo-lines-v1:sha256:0ce46aa59cc86a19b5ed8bd96022689ed20ff731c874ffe79239dee2430f4d36:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3OWQ1ZjAzMWVmMjliNDQ2MDRlMDA1Nzk1MjBiYjY3YzQ0N2YyZGE3YmM4NGYxOTBlYzY0MjVmYzE2ZWY0NGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZDcwZjI2MWNjYzFjOGZhYjEyYzZkOWE5MDQ1MmMyYmQyZjk4ZTkxNDBiNThhYTZhNTM2ZjY5Y2RhMzk5MTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc1NzdkY2ViNDlmM2VjZWE5NTY5NWFhNjI0NjM5NmNkZDljYmI0NjJmYjA5MzUxYWE3MDhiNzAxMjI3YWRmZmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:24:33.435Z"
+  }
+}

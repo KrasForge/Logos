@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:70e169f39e2cae2c853911ad2a031f9547524447ccbeac89f33afa71f2b80240",
+  "claims": [
+    {
+      "id": "claim_5c060d63290e499992c2c52a3e5de80f",
+      "statement": "A binding is STALE if any proof or upstream file differs or is gone, UNCHECKED if a repository could not be looked into, and otherwise FRESH.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/drift.py#L55-L67",
+          "version": "repo-lines-v1:sha256:8fa68b17da7bee2bc831f4741d1fc955fc2565330cb48eedce754dbad2a5943b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzMDc4ZmU3NzgxYmU3MGIyNDU0ZWM3ZThkOGE5NGUyMmM3OTc0MGMyYzBjZTlkNDFjZGQwODYyMDk0NmNmYjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4Yzg5NGY5NjdhMjg5M2Q0MmEyYTA1MjVkNzBkOWViYjMwM2NhODhiMTlkMDY1MWQ0NTZjNjY1Zjk0OGJjYmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyZGQ4NjEyMDY4NThkMzllNjIyNTkyNzY5NWFjNWE3M2UxMDNjMWI1NDYwYmYyZjcyZTExZDk0YmUxOTJiNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxNTU3YTcwNDM2NTRmY2VhMTM3N2VkYWQ2YjllMTA1YzZiNjkxYzUwZDA5NWIxMzBjZjEwMmQ3YmZhNDQzYzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e3e1e4c7a1864ac3aae609c77828634d",
+      "statement": "An empty drift report counts as UNCHECKED, and stale outranks unchecked.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/drift.py#L51-L52",
+          "version": "repo-lines-v1:sha256:94ec044c62d7a5a6dbf853b712ac9c626bad584affbd6f12d4c75164949be96b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzliNDI1OWZkZjgyNDUyOWJkMmQzNmY0ODdjMjQ5YWNhMzIyMzVlZDY1NDVmZWQ5NzVjZTMwMDA4NjA3MzVlMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDc0NWQyMWNjZWI1YmI2MDM5MGU5Y2FiNmQxNTYwODJiOGJlOTIwNzc0Yjk5NDMzOGM3MzczODFjNjYwZDFjOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ0N2E5NmUxOGVmY2UwZWMzN2YzMTNiZjBjMGQ2NTVmNzUzZjRlNWZlMzIzZmVkZDk4YzA3NDUwM2M5MjhiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzYzMGVhZmFiZGIzNDI2MmFhZTQzYjE3YmFjYzhmMmQzMWU3MGJhODYyZjdiMzkyODc5MjNjNTQxZTI5NTA0NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7d13bc8179dc4f9a924171ebadd87c83",
+      "statement": "A receipt is stale if it was changed after issue or is about other proof files than the binding.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/drift.py#L37-L47",
+          "version": "repo-lines-v1:sha256:c070e4e3d4733f26a0e22bbca84850ff13f53c4aae35d404b6e2773270d32b50:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwYzYzYWNhM2U3Zjk1YWU2ZWMyMjgxMmVhNTllZjVmYTE5ZTJmMGM1NjJmMGI3YWVkNzNhN2RlZTlmY2ZkNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNmU5OTYwYTczY2FjNmU3NmVlOTQ0MTQyN2M0NzJhYWMwMTZkNzA1OTYwODMxNGQzYzI1Y2M1YThlNDAyZmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmYzg4MTM5NTllNTZjMDkzYmIyMTA4NzM1OThlNjVjMTU5MTAxNmFjYjBjYTI0YWY0Yzk1ZmE3NGJjZGJkZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkNDdhOTZlMThlZmNlMGVjMzdmMzEzYmYwYzBkNjU1Zjc1M2Y0ZTVmZTMyM2ZlZGQ5OGMwNzQ1MDNjOTI4YmEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0ec1a4b462124bf193e319659cd07139",
+      "statement": "Rebinding records current file digests and the upstream commit, needs every bound upstream of the chosen proofs, and is meant only for someone who has reviewed the changes.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/drift.py#L70-L84",
+          "version": "repo-lines-v1:sha256:c99c80df194607630d7aac1717fea3c6d552b45695d05e68bfdb75b3d867f515:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3ZjU3ZWRlOGI0YTJmOTkxNmIyNDVlOWIyYmI4NWNhYzZmNjJhYTAyZDk2Y2EyNjhhMmVjZjFlZTVjMGZiOWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiNzc4ODAwYWIwNDQzN2I5NWMwYjlkNjc2MzU5MDFhNjlkNWRhOWI0NTg5Nzg2OTNlZmVmMDQ5MDg3MDQzZjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEzZGQ5ZWQxZDFmNGNkYzE4NjZiMDM4YjBjMTA2YmYyYmM1NjhiNzQ1ZWQ5ZWYxMDBhZWI5NmM0M2Y3MTY3MTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2f0b8707a1ec4e8baa2b8f2a3a3b2567",
+      "statement": "logos drift exits with 0 for fresh, 2 for stale and 3 otherwise.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/cli.py#L95-L95",
+          "version": "repo-lines-v1:sha256:89ef11c0126890868521c53cf192a4e96b72d3cc20d1833f609702f82092d9ae:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODllZjExYzAxMjY4OTA4Njg1MjFjNTNjZjE5MmE0ZTk2YjcyZDNjYzIwZDE4MzNmNjA5NzAyZjgyMDkyZDlhZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODllZjExYzAxMjY4OTA4Njg1MjFjNTNjZjE5MmE0ZTk2YjcyZDNjYzIwZDE4MzNmNjA5NzAyZjgyMDkyZDlhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmVjM2U3NmIxMmNiZjM4ZWE4ZDgxNzJmMDMwMTQyZmE2NmY3M2ViNzgxOGJhNWY1MjkwNjU3NDczNjM2ZjAwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWIyODA5MjU4Y2M2NWIzNTM3MWFhODRhNjE3ZmYyOTJkNzJkZWJiM2M1MjM3MjcyNGQ0ZDkzMGY3Y2U1NGY5YiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:24:33.435Z"
+  }
+}

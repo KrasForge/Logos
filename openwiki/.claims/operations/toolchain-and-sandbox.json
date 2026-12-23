@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0b9b522d6012fae2edb64b70fe4e9ac6a03ecdce49b8477a3f887f48b9c796f8",
+  "claims": [
+    {
+      "id": "claim_05df9d3307574cb4a669ba7ebafd8dfa",
+      "statement": "Solvers are found only in Logos' own toolchain directory, never through PATH.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/toolchain.py#L29-L43",
+          "version": "repo-lines-v1:sha256:58d37c32e182a637f50dd054b346d82b73a3da475316d4738cb54b0aea59475d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlMTE5NjllMTliOGNiZWI5NDA1ZWQ5MDFmODEzYTc2YWRlNTk1MzYyZTgyMDU1NjRlOGE0NzQxMDIyNTU4Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiMjc5MDQyMWM5ODFhMWVhNjVlMjFiNmIwYTc5OWZkM2I2ZjIxZDYzMTUyZjg0YjRmYTRlY2MwNTRhZDRhODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUyZDY4ZDMwM2FlOGYwNWVhZTczYTA3YWExODg4ZmE1MTY3ZDY2YjJhNGQwOTRkMTlmYmIzNWM1MTE5ZmQ1OTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlZTJmNzQ0NTc2MGQxNDhlYjIxOTNkODRiYmIzZWQzNmM2ZWM5M2E0NzBkOTQzZjAwYjE5OGJhOWYzMjJlODEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f03c982fae4d4f3aab97150dd7c4a728",
+      "statement": "Each downloaded solver is compared with the SHA-256 digest in toolchain.lock.json before it is unpacked.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/toolchain.py#L65-L73",
+          "version": "repo-lines-v1:sha256:5612d82dc79ac6c26cf53cdf311927f6a6f557278f78ee89b5b88732522214f2:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmNiYjVkYmRlMzI0ZTg2NDgzNzgyODQ1MGIzNzY2NzcwYWNiOGFhMjBkMTU0ODI0ODJjYzNjNjRiODkyYTRmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWY4Yjk0YjU2MWQwYTI4YzRjYTJmNGQ2MTJlZGQ5ZWExYzhkMDhiOTNjNzhkZWQ1MDhlOTY5ZjAyY2UxNTQ2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2VjODBiNTJjM2QxODUwY2Q4MDUzNTcwMjczMGVhZDZkMTNkZDdjMDdhZmQ2YjQ5Mzc1YjgyMjNlMTQyMGFhMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWM3ZDdmYmUyMDY0OGI0OGUxZmM5YjMxZGMyMGFiMTI3MWZlYTI0NWY4MDdmMDJhMzhhMmJmZTNkNzMyMDQxOCJ9"
+        },
+        {
+          "resource": "repo://src/logos/toolchain.py#L87-L94",
+          "version": "repo-lines-v1:sha256:80bc2bc65abb45fde16582d513eefaeeeef5aa96afbf7d802db582bc0525db3d:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQyMTAyN2JjNWE3ZjBlNmM1NGJlYTQ5MWIwMDc2YzZlY2QzYTdiMjEwMWIwMWIwMzBhOGNlMjU4NGUyZWY1MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTliZjI5Y2VkMDJhNDA0NWJjYWQ3N2JiNmNkYmMxNDQyN2Q1NDc5OTA4YmEzMDdhODViMzZjNDI0MjRjNDI2ZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTQ0ZjhmYzcwMmJhMGQxZGQzOGViOGNhNWJkYzA2YzBmN2MyYjkyMjkxZjVmZmI2OTQ5MjlhNTU1YTNhN2M2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac877b2ac8204fb7a4e9b70bf5eb3b89",
+      "statement": "With Bubblewrap a solver runs without network and sees only listed paths and its working directory.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/process.py#L47-L62",
+          "version": "repo-lines-v1:sha256:8b897f62085c42fa99edee05d00dac5b3b1715271414a2be964cf98c52c1acef:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNDVkNzhhNmM5M2JmYjE0NDE4NDJiZjhlZTQxZmYyZWU3YTNlN2M2YjMyNWU1Zjg0MGMxNTY4YTJlOTViOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyZDgxNmViNDE5ODU5MzZlZjQ5ZmY0ODA3OGM2YWU1ZDM4ZDIyYTllYjg4M2RlM2E3ZjYzYzk5N2I4OGRjMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1YmZjYThmNDg1MzYwZjI1M2YzNjcyODA4NjZhMmNmMjdiNjhiYmQzMGE4ZDg2YTI3NWIzNDNkYjk0MDJmNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhZjQxYjk0ZTA0ZDQ1YmVlY2UyZDdjMGY5ZGUzNTkwYjc0ZGRmZDBkMThkMzVhNTRkODlmOGQxMWFiYjRhMzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5e54787e6911460b9780e694a39b6118",
+      "statement": "Without a working Bubblewrap, or with LOGOS_SANDBOX=rlimit, only resource limits apply.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/process.py#L38-L44",
+          "version": "repo-lines-v1:sha256:d4239e751efb4669fbc1897d7fddb973b758e5b2fd3ef13f519280f11a3dcfdd:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNlZGZhMjdlMDE0YTYzZTA1OTY4MWE5ZjQxYmMxODUxMGExMjNkYzQxYTVlNDhhZDBlMmU2ZDE3YWJiM2ViMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWJkODE5OTdjMjNiNTdlM2U1ZDkwNmU1NjRhNzI3OTQxMzBmZDE5MThjYWNhZGFlYmQ4NTQ0Y2NhMDdhY2JhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTk3NzU0N2YyNWY5YzY2OWE3Y2MwNTgxZjcwNWIzNWEwOTM4YjU3ZjZiOTljMGJjMTY2YzZjOTNhNDlmM2JmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjYwOGZlZmQzNTg4NWQ5YWUxNGU1NTg2NWI0OWJlNWQ1ODM3Mzk1YTM3ZDcyMDUzOGJhZjhmM2NmYmIyYmViYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4a027e15539b4a57affcf237b66da7e5",
+      "statement": "On a timeout the solver's whole process group is killed and the check ends with TIMEOUT.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/process.py#L82-L91",
+          "version": "repo-lines-v1:sha256:bac8e726884e14426c130dbaf5d61a8095b25eff80fc1a1c3f2fac6a0052073b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxNDk0ZWM5MmFkYmYzZjBjNjUzNTZiYjgzYjNjMGE4NzNmN2NiYmU2NTY4MzYxYjM4OTA3ODg1MDU0ZjRiMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlN2MwMTQwODFjZDI5YzViMjc2YjU1MDI4NGRlZTVjODExZTQyYjc3ZjQxMjQxNjYxZjg1YjAwYWNiOTY3ZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3NzY4Y2Q4MzBmZjQwYWYyMTYzODY3ZmNmYTExZGZkYzRmNDcyMzI0ZTY5N2I2MzI4YzgyNzg1ZDc5NWFhNTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyMjU5ODM3MzdkZjBlMWIzNGMyYWE1MDA0NDA5NDM2NzI4OWUwMjlmZmY5ZTBhMGViYTBkNDYzN2MzNmJmZmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_41d6472fc4d04970947485ec16554201",
+      "statement": "Solvers inherit only PATH, HOME, LANG, LC_ALL, JAVA_HOME and TMPDIR from the environment.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/process.py#L20-L20",
+          "version": "repo-lines-v1:sha256:44bdc7f392c12dee24b3b68548741c2abf0766457952f1b924488d83f7b457c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRiZGM3ZjM5MmMxMmRlZTI0YjNiNjg1NDg3NDFjMmFiZjA3NjY0NTc5NTJmMWI5MjQ0ODhkODNmN2I0NTdjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRiZGM3ZjM5MmMxMmRlZTI0YjNiNjg1NDg3NDFjMmFiZjA3NjY0NTc5NTJmMWI5MjQ0ODhkODNmN2I0NTdjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNjNTA0MTgxNzBiMjFlMzdjNzMwMjk2ZjdkNWQ0NWFiZmJlNWVlY2FiMzg0MDMxNTRlMzJhZGJkZDg5NzRlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDE0Y2Q0ODM2NzU5MWE2YTBjN2QwNzc2NWE4Njc4NmYyZjA0MjI1ZmJiOGM2MGFjZmVmMTJlNjUzZDgxNmI4ZSJ9"
+        },
+        {
+          "resource": "repo://src/logos/runners/process.py#L73-L73",
+          "version": "repo-lines-v1:sha256:962b18d7f66b794e5cb59a6df7cf76d7bf9da809222b2baf8ec5d34646710163:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTYyYjE4ZDdmNjZiNzk0ZTVjYjU5YTZkZjdjZjc2ZDdiZjlkYTgwOTIyMmIyYmFmOGVjNWQzNDY0NjcxMDE2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTYyYjE4ZDdmNjZiNzk0ZTVjYjU5YTZkZjdjZjc2ZDdiZjlkYTgwOTIyMmIyYmFmOGVjNWQzNDY0NjcxMDE2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGE1ZTM1YzZlODkzMzA2YjJjZWNjMDhiNjVkMDVjNWYzYzFjMjdhNDM0MGM3ZTg2MjhkNThlYzc2Mjk3Y2Q3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTVkZjJiMGVmZjc3YzI3ZjI4Mjc4MDA2ZmY3NjRmNzkxZmQ4YmRmMGVkNTEzZjQ0ZGQyMDU0MTZjZTIwN2FiOCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:24:33.435Z"
+  }
+}
