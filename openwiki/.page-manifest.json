@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "pages": {
+    "/openwiki/architecture/overview.md": {
+      "pageVersion": "sha256:2d3bd8ebe8924b2a5924725963a6d0dfed534a35aaa9e5db4c1a8053e29e47bf",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/concepts/receipts.md": {
+      "pageVersion": "sha256:64bbd090fb58e8e6ef27f25ce248641ecaede782f8ddd2805c083ebfa06a79e1",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/engines/datalog-and-optimization.md": {
+      "pageVersion": "sha256:fc200a2de0747cb78d20f114861a00288beae048c8ef47a5ac5dfa0608aec90c",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/engines/lean.md": {
+      "pageVersion": "sha256:66253562ac4bfb8dd4329a2eff1e18673524e98c19c321236cd504369b840670",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/engines/state-machines.md": {
+      "pageVersion": "sha256:4ce7a738cd9bbdf8bbcb0a5c8b2466003d4a37e0d3bce2c0e3115b24cb43c28d",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/engines/z3-policies.md": {
+      "pageVersion": "sha256:ceafc703c464e730dd437243667abd66759d6f55cdc43d605c10491ec17ebe9a",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/integrations/mcp-server.md": {
+      "pageVersion": "sha256:298f4e814bcd367e092825728f26869f2f899e34d6c5d48a7eafd9bc8c1878ed",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/operations/image-and-ci.md": {
+      "pageVersion": "sha256:25946dbd11de9255c653a7e2f904bfbaa2c589ad951bc4579ccb72f329bfcd7a",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/operations/toolchain-and-sandbox.md": {
+      "pageVersion": "sha256:0b9b522d6012fae2edb64b70fe4e9ac6a03ecdce49b8477a3f887f48b9c796f8",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/proofs/catalogue.md": {
+      "pageVersion": "sha256:e821c487befaadeb196702349fb528ab9194d38f23659dd18388e7271480b4b5",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/proofs/drift-and-bindings.md": {
+      "pageVersion": "sha256:70e169f39e2cae2c853911ad2a031f9547524447ccbeac89f33afa71f2b80240",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/quickstart.md": {
+      "pageVersion": "sha256:f4bbcad5ff5d4e250ad63e101d750b30f9b53a065ac2f015a777cacaa5e35820",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/testing/tests.md": {
+      "pageVersion": "sha256:affbc91fd5d5d629354af6f59fb72d1502f27cb52a0e7420206ef6cb03d1cf8b",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    },
+    "/openwiki/workflows/counterexamples.md": {
+      "pageVersion": "sha256:cd747b995d9a529af0e638a9411eabf9d189fe6657eda6ac94b7be5c4aae640c",
+      "completedBy": "claude-code",
+      "completedRunId": "81d26134-43e7-4038-96b7-284fc04fcbd2",
+      "gitHead": "2a5519f85013c80607286ee31720934144f42bf6",
+      "sourceFingerprint": "sha256:660c82b6fe2877bd0f94735a2b2ecf830107a205fc54a9f6ffdbe25d67f590bd"
+    }
+  }
+}

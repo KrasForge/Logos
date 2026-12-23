@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f4bbcad5ff5d4e250ad63e101d750b30f9b53a065ac2f015a777cacaa5e35820",
+  "claims": [
+    {
+      "id": "claim_f9bf33faef594e5baeb69a65fde78a16",
+      "statement": "The logos command exits with 0 for verified, 1 for refuted, 2 for stale, and 3 for unknown, timed out, vacuous or not checkable.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/cli.py#L1-L1",
+          "version": "repo-lines-v1:sha256:a296ec8a831cfe50202cbfd9fc920053935b6bd95f2d324fdbcac206527ab011:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTI5NmVjOGE4MzFjZmU1MDIwMmNiZmQ5ZmM5MjAwNTM5MzViNmJkOTVmMmQzMjRmZGJjYWMyMDY1MjdhYjAxMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTI5NmVjOGE4MzFjZmU1MDIwMmNiZmQ5ZmM5MjAwNTM5MzViNmJkOTVmMmQzMjRmZGJjYWMyMDY1MjdhYjAxMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTViNmU4NzA2YjQzMDQ3ZjJhNmRiNjdmMTMyNjM4NTk1NjA0ZTY3ZjM2OTY2ODc2Y2UwMTU4ZjAwNTNlNmJkMSJ9"
+        },
+        {
+          "resource": "repo://src/logos/receipt.py#L21-L22",
+          "version": "repo-lines-v1:sha256:1cdad055ef2cc574e99683f2b93824237fe1e2fe8eb91a09d4b17cbbca551e32:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTI4OGRhMjAxM2Y2MjhkYTc3Y2JjNGFkZWUwN2M5NDNjMDQwNWVhYTI5N2NmYjU3YjJkYzEwZDY3MTdhNTIzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTVlMDgwMzVhMzRlMmI4MDliYjJhZDQ0YWUwNmYwMDkzYmIyODE5NTYwZWNlOGEyYzRiYTMwMzU0OGZiZWY3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODczNDFmNTUxMzg0NGM0N2I0Y2YwZDk1YTlkY2M5ODVlYWIyMTE3ZjZjMDQ0NWM2YjUyYzRiMDM5YTIzOTQzZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzBjZTNmMjRhYjQ3YzJmNWE5ZDMzN2YzNzdlZDg1NzNmYTU2NTg0MDc2NDAyZjFhZjA1NGEzZGVkNjE5NDYyZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d1cc6f8b85e1426b9b3d07d3ca0939cc",
+      "statement": "logos check uses TLC by default for logos.model-v1 documents, and lowering to TLA+ accepts only invariant properties.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/catalog.py#L62-L63",
+          "version": "repo-lines-v1:sha256:7ce1114081796c741fbe04cbbe6315441cd517bb05e3b9e60712be873b0331c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc1Y2I5ZmE1ZDAwOTQ2MzBlZThiNjkzNTI4ODlhNWE4YzZkZDU4ZWQ4NTBhMDE5YjQyMzM1MmU1ZDVlZGViYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgxZDAwZmZlZGIwODliNGFjODgxYTM0OWI3ZWI2YWQ0NjNhZWE1YWI2ZGUwNzY5ZmM2N2U0YWU1Zjc5NzBlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTQyYjUzMmNkNDFhMDBiZGUyOTM4ZDEzYjU1ZTU1NDRjYmZiNzdlNzAwNTgzNTk5YTE1MTk3OTg1ZDcwZTU0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDgxNTI1YTNlOTk3NzJkYTliYzEzMzlkM2JkZDEzOTY1NjMyZGJhMGY5OWY3NmFhZWRlMTZkMjlkNzBmNmU2OCJ9"
+        },
+        {
+          "resource": "repo://src/logos/cli.py#L144-L144",
+          "version": "repo-lines-v1:sha256:f3c35f791e62420e150d00b422c3b34d63f3f2ae333c9f35d268eebc5e851269:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNjMzVmNzkxZTYyNDIwZTE1MGQwMGI0MjJjM2IzNGQ2M2YzZjJhZTMzM2M5ZjM1ZDI2OGVlYmM1ZTg1MTI2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNjMzVmNzkxZTYyNDIwZTE1MGQwMGI0MjJjM2IzNGQ2M2YzZjJhZTMzM2M5ZjM1ZDI2OGVlYmM1ZTg1MTI2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWRlNzM1NzhiYjdjNzA5YTY1NTI3NmI5NmFlOGU0MGY1Yjc4ODljZjE0YWUwZWZlNWMxNDg5YTU5Y2FkMzg0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjg1ODUwMTE1YzllNWQwMzY5Y2Q0YmE3OTA4M2ZlZmVjMGUwNjBlNDgxOWQ2MDRmNThlMjJhMzQ5YzRmYzJhYiJ9"
+        },
+        {
+          "resource": "repo://src/logos/runners/tlavalue.py#L124-L126",
+          "version": "repo-lines-v1:sha256:9b35b36e20910777785380fbc69cfd592f0a292481a860b7e32b5f78479dfb7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjQyNmY4MTIwNTFlNDBiMGI1YTEwNGM4NTExN2Q1NWM5ZjZmM2E1YTliY2VhMGNmMTdiMTEwYTAxNTg0ZmNjMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQyOTllYzkwYzM4N2I3ZTMzYjA2YjliZGU2NTg0NjI0MzEwMjJlOWFmNmQ2Zjc1ZWEzMWY5N2JjZjhhMDgxMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2E5NjA3ZTQ3YWRmZTE4NTM2M2Y4ODkxYjE4Mjg4NTk5ZGE2YTNiNjQwOWM3MDllYzRmN2VkYWRkNTkwZTdmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzlhM2I3ZTkyY2M1MzlmOGQ5NzExMzhlMmE0YTA2YWNmMDY4MWVjM2VlMWM2N2MwMzMzODBhNzZhYmFjYWNiMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_16a7636372a74df9a36a9fcb1308c8cf",
+      "statement": "On the command line the memory limit takes effect only when --timeout is given as well; otherwise the runner's default limits apply.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/catalog.py#L32-L32",
+          "version": "repo-lines-v1:sha256:ae445cfe4805553cf505e46e2bc1415e1d0d26213cfab6bd413fc02272a1e5cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU0NDVjZmU0ODA1NTUzY2Y1MDVlNDZlMmJjMTQxNWUxZDBkMjYyMTNjZmFiNmJkNDEzZmMwMjI3MmExZTVjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU0NDVjZmU0ODA1NTUzY2Y1MDVlNDZlMmJjMTQxNWUxZDBkMjYyMTNjZmFiNmJkNDEzZmMwMjI3MmExZTVjYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjc0NjEzYzBhM2RlYTNiOTFmOGIyZWQ4NDM2ZmE1MzU3MDA0ZGMyMWZhYzkzYjFkOWMxYjEyMTNkMzhiOTNlNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmVmNDczOWFhN2ZjNzczODM1NDIyN2FmNTdlNWM2ZTI5YTEzNTMxNjkxZGRiYjZiMGJjZDg4N2FiZDFiMDYwYiJ9"
+        },
+        {
+          "resource": "repo://src/logos/cli.py#L59-L59",
+          "version": "repo-lines-v1:sha256:2d20f1c824973efb8ffa1d0ace2dd0fe84a770ddd1d4cea4a50e33cc8c46a593:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQyMGYxYzgyNDk3M2VmYjhmZmExZDBhY2UyZGQwZmU4NGE3NzBkZGQxZDRjZWE0YTUwZTMzY2M4YzQ2YTU5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQyMGYxYzgyNDk3M2VmYjhmZmExZDBhY2UyZGQwZmU4NGE3NzBkZGQxZDRjZWE0YTUwZTMzY2M4YzQ2YTU5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTViM2QyNjg5NGI0OGE4ZjMyZTVjYzBiY2ZmODYzODQxMTU1NTczMmJmZTRkYWNjYzcwMzkyMzA2ZDRhNjExZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmQ5ZDFiNWMyNzI3ZWE5MTM4NmNmMTI2MzRjMjA5OTMzNDM4ZDZkODNmYmEyOTg4MjRkZjgxMzY2YzU1ZjU1YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_812c2826ebc748efbff294ce1eb693d1",
+      "statement": "mise run setup installs all Python extras and the pinned solvers; mise run check runs linting, type checks and tests.",
+      "evidence": [
+        {
+          "resource": "repo://.mise.toml#L17-L19",
+          "version": "repo-lines-v1:sha256:d615931f608fa9985c2dbb4281dd4a715dbf605bb5ef7e3f2d9d91622f6e5cdb:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU0NGY3NjljZjJiMzdlYmUxN2M0MGRlMDQ5OGZmYzhkOGI5YTVhMGUxYWVjODk4ODM0OGRmMjliZWY3ODE4ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmUxY2YyYmQ2ODZlMjk4ODU1NWQ2ZWMyZDlhN2VlZThjZTI4NjBmODQxM2Q3MmE5NzUzZGYxMTcxOTE2ZjdmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTQ5YTRmMmUzN2Q4OTQyYTE3NTk4MzQ4YTY2YzQzMjc2NDU3NmZiOTFkNThjZjI4ZmFkYTRlNjdjZTQ5ODA0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGRkMjMzNGI4YTMyNzA5M2NmMGZkNzU1MjgxNjBlZDhlYmQ0MjA2NDQ2YTM1OTkxOTlhYmM0NWRkNDJjNTY3MyJ9"
+        },
+        {
+          "resource": "repo://.mise.toml#L21-L34",
+          "version": "repo-lines-v1:sha256:4454fa1b781f0b3fa76bcab711be4ebbddd9a9b333af2ad1bef11bb9bebef9c0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmOWEwOWYwZjExNTJmOGI1MmM2N2VkZjdlOGE4ZmNkYjcwODk3MGZlYWQxYmFlMWMyYTViYWQ4MmZkYWQ1NzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzN2M3Y2I1ODcwNDUwNDk2YzBmNTU5N2RkYzllM2ZiYTM5ZWZhYjliYzU4OTFjMjY3OWIyNmZlMzNmOTY1ZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzZjBiZDA0MTFjNzM1ZjkzNDIwZjNlNGRjNGE2NjFlZGRhYjM0NWY5ODM2MmYxZjE3NDBhZjZmZGViYzU3ZmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:24:33.435Z"
+  }
+}
