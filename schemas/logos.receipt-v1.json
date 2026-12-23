@@ -1,0 +1,279 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KrasForge/Logos/schemas/logos.receipt-v1.json",
+  "title": "logos.receipt-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "receipt_id",
+    "subject",
+    "backend",
+    "status",
+    "bounds",
+    "claims",
+    "counterexample",
+    "error",
+    "issued_at",
+    "duration_ms"
+  ],
+  "properties": {
+    "contract": {
+      "const": "logos.receipt-v1"
+    },
+    "receipt_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "subject": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "digest",
+        "files"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "kind": {
+          "enum": [
+            "tla",
+            "model",
+            "smt",
+            "policy",
+            "lean",
+            "datalog",
+            "optimization"
+          ]
+        },
+        "digest": {
+          "type": "string",
+          "pattern": "^sha256:[0-9a-f]{64}$"
+        },
+        "files": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$"
+          }
+        }
+      }
+    },
+    "backend": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "version",
+        "digest",
+        "sandbox"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "version": {
+          "type": "string"
+        },
+        "digest": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^sha256:[0-9a-f]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sandbox": {
+          "enum": [
+            "bwrap",
+            "rlimit",
+            "in-process"
+          ]
+        }
+      }
+    },
+    "status": {
+      "enum": [
+        "PROVEN_UNBOUNDED",
+        "VERIFIED_BOUNDED",
+        "REFUTED",
+        "UNKNOWN_OR_TIMEOUT"
+      ]
+    },
+    "bounds": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "minProperties": 1
+    },
+    "claims": {
+      "type": "array",
+      "minItems": 0,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "status"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "enum": [
+              "PROVEN_UNBOUNDED",
+              "VERIFIED_BOUNDED",
+              "REFUTED",
+              "UNKNOWN_OR_TIMEOUT"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "statistics": {
+      "type": "object"
+    },
+    "result": {},
+    "counterexample": {
+      "oneOf": [
+        {
+          "$ref": "logos.counterexample-v1.json"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "error": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "code",
+            "message"
+          ],
+          "properties": {
+            "code": {
+              "type": "string",
+              "pattern": "^[A-Z_]+$"
+            },
+            "message": {
+              "type": "string"
+            }
+          }
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "issued_at": {
+      "type": "string"
+    },
+    "duration_ms": {
+      "type": "integer",
+      "minimum": 0
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "PROVEN_UNBOUNDED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "bounds": {
+            "type": "null"
+          },
+          "error": {
+            "type": "null"
+          },
+          "counterexample": {
+            "type": "null"
+          },
+          "claims": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "VERIFIED_BOUNDED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "bounds": {
+            "type": "object"
+          },
+          "error": {
+            "type": "null"
+          },
+          "counterexample": {
+            "type": "null"
+          },
+          "claims": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "REFUTED"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "counterexample": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "UNKNOWN_OR_TIMEOUT"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "error": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  ]
+}

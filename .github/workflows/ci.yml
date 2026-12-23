@@ -1,0 +1,38 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.14"]  # the oldest and the newest that work
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Bubblewrap, and user namespaces for it
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y bubblewrap libffi8 libncurses6
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: actions/cache@v4
+        with:
+          path: ~/.local/share/logos/toolchain
+          key: toolchain-${{ hashFiles('toolchain.lock.json') }}
+      - run: pip install uv==0.11.30 && uv sync --frozen --all-extras
+      - run: uv run --frozen logos toolchain install
+      - run: uv run --frozen ruff check .
+      - run: uv run --frozen mypy
+      - run: uv run --frozen pytest -n 4

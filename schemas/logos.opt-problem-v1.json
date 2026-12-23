@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KrasForge/Logos/schemas/logos.opt-problem-v1.json",
+  "title": "logos.opt-problem-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "name",
+    "kind"
+  ],
+  "properties": {
+    "contract": {
+      "const": "logos.opt-problem-v1"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "kind": {
+      "enum": [
+        "cutset",
+        "knapsack",
+        "pareto"
+      ]
+    },
+    "paths": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "elements"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "elements": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          }
+        }
+      }
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "value": {
+            "type": "integer"
+          },
+          "cost": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "scores": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            }
+          }
+        }
+      }
+    },
+    "budget": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "objectives": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "key",
+          "direction"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "direction": {
+            "enum": [
+              "max",
+              "min"
+            ]
+          }
+        }
+      }
+    },
+    "exact_limit": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "cutset: above this many candidates use the greedy approximation"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "kind": {
+          "const": "cutset"
+        }
+      },
+      "required": [
+        "paths"
+      ]
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "knapsack"
+        }
+      },
+      "required": [
+        "items",
+        "budget"
+      ]
+    },
+    {
+      "properties": {
+        "kind": {
+          "const": "pareto"
+        }
+      },
+      "required": [
+        "items",
+        "objectives"
+      ]
+    }
+  ]
+}
