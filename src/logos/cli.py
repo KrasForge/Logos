@@ -12,6 +12,7 @@ from typing import Any
 
 from . import __version__, catalog, drift, toolchain
 from .contracts import BINDING, DATALOG, OPT, RECEIPT, LogosError, load, validate
+from .counterexample import export
 from .receipt import EXIT, EXIT_STALE, PASSING, REFUTED, UNKNOWN
 from .runners.process import Limits
 
@@ -36,6 +37,8 @@ def _show(receipt: dict[str, Any]) -> None:
             print(f"  {claim['status']}  {claim['name']}" + (f": {claim['detail']}" if claim.get("detail") else ""))
     if receipt["error"]:
         print(f"  {receipt['error']['code']}: {receipt['error']['message']}")
+    if receipt["counterexample"]:
+        print("  " + export.readable(receipt["counterexample"]).replace("\n", "\n  "))
 
 
 def _finish(receipts: list[dict[str, Any]], options: argparse.Namespace) -> int:
@@ -92,6 +95,25 @@ def check_drift(options: argparse.Namespace) -> int:
     return {drift.FRESH: 0, drift.STALE: EXIT_STALE}.get(report["freshness"], EXIT_UNKNOWN)
 
 
+def trace(options: argparse.Namespace) -> int:
+    try:
+        document = json.loads(options.file.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        raise LogosError("INVALID_DOCUMENT", f"{options.file}: {error}") from error
+    text = export.export(document, options.to)
+    if options.output:
+        options.output.write_text(text, encoding="utf-8")
+    else:
+        print(text.rstrip("\n"))
+    return 0
+
+
+def serve(options: argparse.Namespace) -> int:
+    from .mcp import server  # needs the extra "server"
+
+    return server.main(options.arguments)
+
+
 def tools(options: argparse.Namespace) -> int:
     if options.action == "install":
         toolchain.install(tuple(options.only or toolchain.DOWNLOADED))
@@ -135,14 +157,24 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--receipt", action="append", type=Path, default=[])
     c.add_argument("--only", action="append", default=[], metavar="PROOF")
     c.add_argument("--rebind", action="store_true", help="accept the files as they are; look at the changes first")
+    c = add("trace", trace, "turn a counterexample into something else")
+    c.add_argument("file", type=Path, help="a counterexample, or a receipt with one")
+    c.add_argument("--to", choices=sorted(export.FORMATS), default="text")
+    c.add_argument("--output", type=Path)
     c = add("toolchain", tools, "show or install the pinned solvers")
     c.add_argument("action", choices=["status", "install"], nargs="?", default="status")
     c.add_argument("--only", action="append", choices=toolchain.DOWNLOADED)
+    c = commands.add_parser("serve", help="the MCP server; see `logos serve --help`", add_help=False)
+    c.set_defaults(run=serve)
     return top
 
 
 def main(argv: list[str] | None = None) -> int:
-    options = parser().parse_args(argv)
+    options, rest = parser().parse_known_args(argv)
+    if options.command == "serve":
+        options.arguments = rest
+    elif rest:
+        parser().error(f"unrecognized arguments: {' '.join(rest)}")
     try:
         result: int = options.run(options)
         return result

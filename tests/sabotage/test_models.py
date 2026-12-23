@@ -1,7 +1,8 @@
 """Every model of this repository, and every way it is known to break. Together with models/ this is what the image
-will have to run without a network (LOGOS-010)."""
+has to run without a network (LOGOS-010)."""
 
 import json
+import subprocess
 
 import pytest
 from conftest import ROOT, UPSTREAM, claims, fixture
@@ -163,3 +164,26 @@ def test_a_rule_that_derives_nothing_does_not_look_clean(tmp_path):
     assert datalog.run(document)["status"] == "UNKNOWN_OR_TIMEOUT"
     (tmp_path / "check.json").write_text(json.dumps(document))
     assert cli.main(["check-datalog", str(tmp_path / "check.json")]) == 3
+
+
+# LOGOS-008
+
+@pytest.mark.tool("tlc")
+@pytest.mark.integration
+def test_laplace_loses_the_checkpoint_as_the_model_says(tmp_path, checkout):
+    """The schedule runs against Laplace's own code. When this fails because the checkpoint survives, it is repaired."""
+    laplace = checkout("Laplace")
+    assert cli.main(["check", str(MODELS / "laplace/SuperblockRecovery.tla"), "--receipts", str(tmp_path)]) == 1
+    transcript = tmp_path / "transcript.json"
+    assert cli.main(["trace", str(tmp_path / "SuperblockRecovery.json"), "--to", "laplace", "--output", str(transcript)]) == 0
+
+    def replay():
+        return subprocess.run(["python3", MODELS / "laplace/replay/replay.py", transcript, laplace], capture_output=True, text=True)
+
+    lost = replay()
+    assert (lost.returncode, "epoch 1 was durable" in lost.stdout) == (1, True), lost
+    ordered = json.loads(transcript.read_text())
+    last = max(i for i, e in enumerate(ordered["events"]) if e["op"] == "Evict")
+    ordered["events"][last:last] = [{"seq": 0, "op": "Evict", "changes": {"cache": {s: None}}} for s in ("data1", "header1")]
+    transcript.write_text(json.dumps(ordered))
+    assert replay().returncode == 0  # a drive that writes in order keeps it
