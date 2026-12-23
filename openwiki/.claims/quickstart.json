@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:f4bbcad5ff5d4e250ad63e101d750b30f9b53a065ac2f015a777cacaa5e35820",
+  "pageVersion": "sha256:b2daa8a7c77c123173c01b9a28648bfc914af4f8e25bcc702cd1a26fc3cf678e",
   "claims": [
     {
       "id": "claim_f9bf33faef594e5baeb69a65fde78a16",
@@ -18,15 +18,19 @@
     },
     {
       "id": "claim_d1cc6f8b85e1426b9b3d07d3ca0939cc",
-      "statement": "logos check uses TLC by default for logos.model-v1 documents, and lowering to TLA+ accepts only invariant properties.",
+      "statement": "By default logos check sends TLA+ to TLC and logos.model-v1 documents to Logos' own checker; lowering a document to TLA+ accepts only invariant properties.",
       "evidence": [
         {
-          "resource": "repo://src/logos/catalog.py#L62-L63",
-          "version": "repo-lines-v1:sha256:7ce1114081796c741fbe04cbbe6315441cd517bb05e3b9e60712be873b0331c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc1Y2I5ZmE1ZDAwOTQ2MzBlZThiNjkzNTI4ODlhNWE4YzZkZDU4ZWQ4NTBhMDE5YjQyMzM1MmU1ZDVlZGViYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgxZDAwZmZlZGIwODliNGFjODgxYTM0OWI3ZWI2YWQ0NjNhZWE1YWI2ZGUwNzY5ZmM2N2U0YWU1Zjc5NzBlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTQyYjUzMmNkNDFhMDBiZGUyOTM4ZDEzYjU1ZTU1NDRjYmZiNzdlNzAwNTgzNTk5YTE1MTk3OTg1ZDcwZTU0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDgxNTI1YTNlOTk3NzJkYTliYzEzMzlkM2JkZDEzOTY1NjMyZGJhMGY5OWY3NmFhZWRlMTZkMjlkNzBmNmU2OCJ9"
+          "resource": "repo://src/logos/catalog.py#L34-L41",
+          "version": "repo-lines-v1:sha256:f305f516b36468dd5d0057e97b263d2cf20cc69282f33da30b165ed0c12d12d5:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTJmYjVmZTFhNTliNmYwMWZlNWE4MjZhNWQ2MmE5NTY3Njc1NjE3MmNlYThjZDI1MDNlMzE0OTc3OGJlMWI4NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDZmNTMwMGQ3NzJkNzM3YjhlZTNkYmQ5ZGVlMmZhOGZhN2M3Y2ZkOTllNDFmMWFmMGRiNDIwY2QzY2YzZjA3MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGUyZTJlMGQ4NGVjZDNkNDExNjQ3OTcxNzU0YzNhZDk0Njg5M2Q5MDk3ZjVlOTc0OWY5MjkxYmMxZGYzMGJjNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmYwMDU0YTk4YjI3YzJjYzk2MTI4YjU3MTUxM2RhZTUwOGE3MTZjYTkzODNiYWJlMzA5NjlkZDJhYjM5OTBhNSJ9"
         },
         {
-          "resource": "repo://src/logos/cli.py#L144-L144",
-          "version": "repo-lines-v1:sha256:f3c35f791e62420e150d00b422c3b34d63f3f2ae333c9f35d268eebc5e851269:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNjMzVmNzkxZTYyNDIwZTE1MGQwMGI0MjJjM2IzNGQ2M2YzZjJhZTMzM2M5ZjM1ZDI2OGVlYmM1ZTg1MTI2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjNjMzVmNzkxZTYyNDIwZTE1MGQwMGI0MjJjM2IzNGQ2M2YzZjJhZTMzM2M5ZjM1ZDI2OGVlYmM1ZTg1MTI2OSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWRlNzM1NzhiYjdjNzA5YTY1NTI3NmI5NmFlOGU0MGY1Yjc4ODljZjE0YWUwZWZlNWMxNDg5YTU5Y2FkMzg0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjg1ODUwMTE1YzllNWQwMzY5Y2Q0YmE3OTA4M2ZlZmVjMGUwNjBlNDgxOWQ2MDRmNThlMjJhMzQ5YzRmYzJhYiJ9"
+          "resource": "repo://src/logos/catalog.py#L53-L53",
+          "version": "repo-lines-v1:sha256:3780c2b4e4ee7eb55dff99bd926e0d0f9ab5071c5ae8ef1c081b05f062081e07:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc4MGMyYjRlNGVlN2ViNTVkZmY5OWJkOTI2ZTBkMGY5YWI1MDcxYzVhZThlZjFjMDgxYjA1ZjA2MjA4MWUwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc4MGMyYjRlNGVlN2ViNTVkZmY5OWJkOTI2ZTBkMGY5YWI1MDcxYzVhZThlZjFjMDgxYjA1ZjA2MjA4MWUwNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTNhZTQ2NjVhMzM1ODVkZGQ3Zjc1YmZiNjEzMzM4NTkzMjM2ZmJiN2I1OWI2MGEyY2I1MmM4OTZmMzE3OGY4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTBmOGFhMDQ3M2Q4ZTk0ZDZlYjMwNTY2YjMwODU1NjI1ZDM3Mzk5MDExOTIwOTFmMWY0NjJmNzdjOWNkMWIzNyJ9"
+        },
+        {
+          "resource": "repo://src/logos/cli.py#L150-L150",
+          "version": "repo-lines-v1:sha256:708d8499c5a658dcb4a7f6dca0dd8c263bfbcf0240967c3e5b6edb912ace9cf8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzA4ZDg0OTljNWE2NThkY2I0YTdmNmRjYTBkZDhjMjYzYmZiY2YwMjQwOTY3YzNlNWI2ZWRiOTEyYWNlOWNmOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzA4ZDg0OTljNWE2NThkY2I0YTdmNmRjYTBkZDhjMjYzYmZiY2YwMjQwOTY3YzNlNWI2ZWRiOTEyYWNlOWNmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWRlNzM1NzhiYjdjNzA5YTY1NTI3NmI5NmFlOGU0MGY1Yjc4ODljZjE0YWUwZWZlNWMxNDg5YTU5Y2FkMzg0NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjg1ODUwMTE1YzllNWQwMzY5Y2Q0YmE3OTA4M2ZlZmVjMGUwNjBlNDgxOWQ2MDRmNThlMjJhMzQ5YzRmYzJhYiJ9"
         },
         {
           "resource": "repo://src/logos/runners/tlavalue.py#L124-L126",
@@ -36,15 +40,15 @@
     },
     {
       "id": "claim_16a7636372a74df9a36a9fcb1308c8cf",
-      "statement": "On the command line the memory limit takes effect only when --timeout is given as well; otherwise the runner's default limits apply.",
+      "statement": "On the command line --memory-mb and --timeout each take effect alone; with only a memory limit, the time stays what the engine usually gets.",
       "evidence": [
         {
-          "resource": "repo://src/logos/catalog.py#L32-L32",
-          "version": "repo-lines-v1:sha256:ae445cfe4805553cf505e46e2bc1415e1d0d26213cfab6bd413fc02272a1e5cc:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU0NDVjZmU0ODA1NTUzY2Y1MDVlNDZlMmJjMTQxNWUxZDBkMjYyMTNjZmFiNmJkNDEzZmMwMjI3MmExZTVjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWU0NDVjZmU0ODA1NTUzY2Y1MDVlNDZlMmJjMTQxNWUxZDBkMjYyMTNjZmFiNmJkNDEzZmMwMjI3MmExZTVjYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjc0NjEzYzBhM2RlYTNiOTFmOGIyZWQ4NDM2ZmE1MzU3MDA0ZGMyMWZhYzkzYjFkOWMxYjEyMTNkMzhiOTNlNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmVmNDczOWFhN2ZjNzczODM1NDIyN2FmNTdlNWM2ZTI5YTEzNTMxNjkxZGRiYjZiMGJjZDg4N2FiZDFiMDYwYiJ9"
+          "resource": "repo://src/logos/catalog.py#L27-L31",
+          "version": "repo-lines-v1:sha256:52cf9cc88836e4b714a9420530b297223ae599d906f63fac15442fd4fddb0144:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGFkZWMxZTQ2YTMwMjRiYTE4NTM4NTY3OTM4YmFmMzIwOGRlYjc1NDhhMzRkYzQwOWY2MjE4Y2FjOTJlZDhlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTg0YjIyNzkyOGY1NzRkZDMwODZkNWFiYzY2OWI0YTY4NzVhMzdhNzQ5ZGU5ODhmMWZiZTJmZmQwM2UwNGI3NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmVlZTY4NTgxMWU2Y2EyZmI5OGI1OWE1ZDM4NDJiMTEwMmIwOGVkZjk0MDE1ODk0ZmI0Y2M5ZmIwZjcxNjc5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmVlMWZkYmJhZGZhNGZjZTQ1MWE0ZmYwNWRjZjQ1OWQ4NWJhOTQxZGJkMjUyY2RhZmU5ZDM3YTFkM2JmYzhlMyJ9"
         },
         {
-          "resource": "repo://src/logos/cli.py#L59-L59",
-          "version": "repo-lines-v1:sha256:2d20f1c824973efb8ffa1d0ace2dd0fe84a770ddd1d4cea4a50e33cc8c46a593:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQyMGYxYzgyNDk3M2VmYjhmZmExZDBhY2UyZGQwZmU4NGE3NzBkZGQxZDRjZWE0YTUwZTMzY2M4YzQ2YTU5MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmQyMGYxYzgyNDk3M2VmYjhmZmExZDBhY2UyZGQwZmU4NGE3NzBkZGQxZDRjZWE0YTUwZTMzY2M4YzQ2YTU5MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTViM2QyNjg5NGI0OGE4ZjMyZTVjYzBiY2ZmODYzODQxMTU1NTczMmJmZTRkYWNjYzcwMzkyMzA2ZDRhNjExZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmQ5ZDFiNWMyNzI3ZWE5MTM4NmNmMTI2MzRjMjA5OTMzNDM4ZDZkODNmYmEyOTg4MjRkZjgxMzY2YzU1ZjU1YyJ9"
+          "resource": "repo://src/logos/cli.py#L58-L61",
+          "version": "repo-lines-v1:sha256:4e0c277a2747717d59212f02a76346096fbc6d8e9889a791d5053f9a43849fec:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODE3OTE2Zjk1YjMwZWU0NDhmYTFlNWQ1MDc0ZWI5MDc3MDc2YWJkYWVlZDEwNGRjY2MxZWE0YTIwODIxZjU4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWFjNDNhZDYxZjY3OGEzM2Y2NWFiODQ2YmIyODdhZGQ5MDdiZTgyM2FlYTVmOWY4NGFiZDAzMTFjOWJkODA4NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYThkOTgyZjJkZjExOTU4YjZhZjBhNTc2MGRiNDcwMjVmNjk1OTM2ZGVmODFlMzQ2NjkzZmQ0NTZkZmMyZDk5MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTViM2QyNjg5NGI0OGE4ZjMyZTVjYzBiY2ZmODYzODQxMTU1NTczMmJmZTRkYWNjYzcwMzkyMzA2ZDRhNjExZiJ9"
         }
       ]
     },
@@ -65,6 +69,6 @@
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-23T21:24:33.435Z"
+    "at": "2026-12-23T21:44:11.556Z"
   }
 }

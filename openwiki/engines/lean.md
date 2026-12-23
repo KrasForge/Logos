@@ -5,7 +5,7 @@ description: "How Logos builds a Lean 4 proof, checks it a second time and audit
 tags: ["lean", "proofs", "axioms"]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-23T21:24:33.435Z
+    at: 2026-12-23T21:44:11.556Z
 sources:
   - id: openwiki-source-d4c6bb5c6d42725869473c5f
     resource: repo://src/logos/audit/Axioms.lean

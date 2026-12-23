@@ -5,7 +5,7 @@ description: "How the tests are organized, why missing solvers stop the run, and
 tags: ["testing", "sabotage", "fixtures", "pytest"]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-23T21:24:33.435Z
+    at: 2026-12-23T21:44:11.556Z
 sources:
   - id: openwiki-source-05ccef8d4cf1698187f20464
     resource: repo://pyproject.toml
@@ -13,7 +13,7 @@ sources:
     resource: repo://tests/conftest.py
   - id: openwiki-source-9b4f8335d108b30f250cfb38
     resource: repo://tests/sabotage/test_models.py
-generated: { by: "claude-code", at: "2026-12-23T21:24:33.435Z" }
+generated: { by: "claude-code", at: "2026-12-23T21:44:11.556Z" }
 ---
 
 # Tests
@@ -35,6 +35,7 @@ The tests run in six processes, since each may start a JVM or Lean. On a machine
 | `test_statemachine.py`, `test_tla.py` | the state machine checkers |
 | `test_smt.py` | Z3, the sandbox, the Cilium and JPQL translators |
 | `test_lean.py`, `test_datalog.py`, `test_optimize.py` | the other engines |
+| `test_cli.py` | limits and default engines of the command |
 | `test_mcp.py` | tools, tokens, HTTP, mutual TLS, stdio |
 | `sabotage/test_models.py` | the proofs in `models/` |
 
