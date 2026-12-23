@@ -1,0 +1,9 @@
+# The signed image of KrasForge/Logos 728a08a. Renovate proposes newer digests (OIKOS-INV-01).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- logos.yaml
+- ../../policies/cilium/logos
+images:
+- name: ghcr.io/krasforge/logos
+  digest: sha256:2d6cf0eb53ac833bfa896917f8d8fc49c2d04123b2c294f8f8fe69d96b91e854

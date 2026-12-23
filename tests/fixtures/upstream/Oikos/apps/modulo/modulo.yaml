@@ -261,12 +261,10 @@ spec:
             secretKeyRef:
               name: modulo-db-app
               key: password
-        - name: MODULO_SECURITY_KEYCLOAK_ISSUER_URI
-          value: https://modulo.oikos.example/auth/realms/modulo
-        - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
-          value: https://modulo.oikos.example/auth/realms/modulo
-        - name: MODULO_SECURITY_KEYCLOAK_JWK_SET_URI
-          value: http://keycloak-service.keycloak.svc:8080/auth/realms/modulo/protocol/openid-connect/certs
+        - name: MODULO_SECURITY_OIDC_ISSUER_URI
+          value: https://modulo.oikos.example/sso
+        - name: MODULO_SECURITY_OIDC_JWK_SET_URI
+          value: http://authelia.authelia.svc:8080/sso/jwks.json
         - name: MODULO_SECURITY_RATE_LIMIT_REQUESTS_PER_MINUTE
           value: '900'
         - name: MODULO_SECURITY_RATE_LIMIT_BURST_CAPACITY
@@ -658,7 +656,9 @@ spec:
           name: http
         env:
         - name: MODULO_OIDC_ISSUER
-          value: https://modulo.oikos.example/auth/realms/modulo
+          value: https://modulo.oikos.example/sso
+        - name: MODULO_OIDC_LOGOUT_URL
+          value: https://modulo.oikos.example/sso/logout?rd=https://modulo.oikos.example/
         resources:
           requests:
             cpu: 50m

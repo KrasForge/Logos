@@ -82,6 +82,13 @@ spec:
         protocol: TCP
   - toEndpoints:
     - matchLabels:
+        k8s:io.kubernetes.pod.namespace: logos
+    toPorts:
+    - ports:
+      - port: '8300'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
         k8s:io.kubernetes.pod.namespace: noesis
     toPorts:
     - ports:
@@ -92,7 +99,7 @@ spec:
         protocol: TCP
   - toEndpoints:
     - matchLabels:
-        k8s:io.kubernetes.pod.namespace: keycloak
+        k8s:io.kubernetes.pod.namespace: authelia
     toPorts:
     - ports:
       - port: '8080'

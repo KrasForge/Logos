@@ -25,6 +25,7 @@ DARK_PEERS = {
     "laplace": {"techne", "praxis", "tailscale"},
     "logos": {"praxis", "techne", "modulo"},
     "morphe": {"praxis", "techne"},
+    "chora": {"praxis", "techne"},
 }
 
 
@@ -42,6 +43,7 @@ MAY_CONNECT = {
     "laplace": {"techne", "praxis", "tailscale"},
     "logos": {"praxis", "techne", "modulo"},
     "morphe": {"praxis", "techne"},
+    "chora": {"praxis", "techne"},
 }
 # Who may reach Modulo's web port: only through the gateway, where OPA decides; the release gate
 # calls the canary directly and Modulo checks its token like any other.
@@ -115,7 +117,7 @@ def statements(f, open_, apps):
         ("Techne reaches Metron over MCP", z3.And(open_, pod(source, {"techne"}), pod(destination, {"metron"}), f.port == 8150)),
         ("Techne reaches its model provider", z3.And(open_, pod(source, {"techne"}), to_world)),
     ]
-    for app, port, callers in (("logos", 8300, ("praxis", "techne", "modulo")), ("morphe", 8250, ("praxis", "techne"))):
+    for app, port, callers in (("logos", 8300, ("praxis", "techne", "modulo")), ("morphe", 8250, ("praxis", "techne")), ("chora", 8200, ("praxis", "techne"))):
         if app not in apps:
             continue
         name = app.capitalize()

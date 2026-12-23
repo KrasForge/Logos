@@ -1,5 +1,4 @@
-# Image digests are placeholders until the app's CI signs and publishes to GHCR; Renovate
-# then proposes the real digest here (OIKOS-INV-01). verify-images refuses the placeholder.
+# The signed image of KrasForge/Morphe efa8ecd. Renovate proposes newer digests (OIKOS-INV-01).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -7,4 +6,4 @@ resources:
 - ../../policies/cilium/morphe
 images:
 - name: ghcr.io/krasforge/morphe
-  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  digest: sha256:9b79f208804a5fbe8359a7c7c6497d1ce10b85022dd1c5d28cd287aa9d4a04cc

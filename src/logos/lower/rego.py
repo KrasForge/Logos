@@ -35,8 +35,9 @@ class Request:
         self.path = [z3.String(f"path[{i}]") for i in range(SEGMENTS)]
         self.method = z3.String("method")
         self.headers = {}
-        # Facts about the bearer token. genuine: signed by the realm's current key for this issuer
-        # and audience, and not expired. says[r]: its payload lists the role r, true or not.
+        # Facts about the bearer token. genuine: signed by the provider's current key for this issuer
+        # and audience, and not expired. says[r]: its payload lists the group r, or
+        # names the client if r is "client-NAME", true or not.
         self.genuine = z3.Bool("token.genuine")
         self.expires = z3.Bool("token.has_exp")
         self.says = {}
@@ -187,8 +188,10 @@ class Interpreter:
     def equal(self, a, b):
         if isinstance(b, (Path, Slice, Claims, Opaque)) and not isinstance(a, (Path, Slice, Claims, Opaque)):
             a, b = b, a
-        if isinstance(a, Claims) and isinstance(b, str) and a.at == ("realm_access", "roles", "*"):
+        if isinstance(a, Claims) and isinstance(b, str) and a.at == ("groups", "*"):
             return z3.And(a.verified, self.request.role(b))
+        if isinstance(a, Claims) and isinstance(b, str) and a.at == ("client_id",):
+            return z3.And(a.verified, self.request.role(f"client-{b}"))
         if isinstance(a, Slice) and isinstance(b, tuple):
             size = z3.If(self.request.length < a.high, self.request.length, z3.IntVal(a.high)) - a.low
             return z3.And(size == len(b), *[self.request.path[a.low + i] == s for i, s in enumerate(b)])
@@ -317,7 +320,7 @@ class Interpreter:
             address = a[0].get("url")
             if not isinstance(address, str) or a[0].get("method") != "GET":
                 raise Unsupported("http.send with an address or method that is not constant")
-            return Opaque(f"GET {address}", {"keys of the realm" if address == self.trust["jwks_url"] else address})
+            return Opaque(f"GET {address}", {"keys of the provider" if address == self.trust["jwks_url"] else address})
         if name == "json.marshal":
             parts = a[0].values() if isinstance(a[0], dict) else a
             if all(isinstance(p, Opaque) for p in parts):
@@ -325,7 +328,7 @@ class Interpreter:
         if name == "io.jwt.decode_verify":
             constraints = a[1]
             certificate = constraints.get("cert")
-            sound = (isinstance(certificate, Opaque) and certificate.sources == {"keys of the realm"}
+            sound = (isinstance(certificate, Opaque) and certificate.sources == {"keys of the provider"}
                      and constraints.get("alg") == "RS256"
                      and constraints.get("iss") == self.trust["issuer"]
                      and constraints.get("aud") == self.trust["audience"]

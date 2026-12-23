@@ -1,7 +1,8 @@
 {
   "edge": {
-    "issuer": "https://modulo.oikos.example/auth/realms/modulo",
+    "issuer": "https://modulo.oikos.example/sso",
     "audience": "modulo-api",
-    "jwks_url": "http://keycloak-service.keycloak.svc:8080/auth/realms/modulo/protocol/openid-connect/certs"
+    "jwks_url": "http://authelia.authelia.svc:8080/sso/jwks.json",
+    "release_gate": "modulo-load-test"
   }
 }
