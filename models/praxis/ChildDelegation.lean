@@ -7,7 +7,9 @@ is a partial one with meets, and the grants of a child are below those of every 
 -/
 namespace Praxis
 
-/-- A scope is the path of a subtree; the empty one is everything. `scope_contains`: the outer is a prefix. -/
+/-- A scope is the path of a subtree; the empty one is everything. `scope_contains`: the outer is a prefix.
+An MCP grant `server/*` is the subtree `[server]`, and `server/tool` is a leaf in it. The code compares a leaf for
+equality, which is a prefix too, so it grants no more than this. -/
 abbrev Scope := List String
 
 structure Capability where

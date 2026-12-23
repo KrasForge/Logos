@@ -4,19 +4,21 @@
     {
       "id": "GenerationFencing",
       "proof": {
-        "models/praxis/GenerationFencing.tla": "sha256:85cb45d3b60a80d47cecf99a1a7b7186d672c43c8ad1e3da4947403872c85991",
-        "models/praxis/GenerationFencing.cfg": "sha256:0697ab4892f38bc7064aaf7334e7a4f70287dc00b686c67275e4128dcef47248"
+        "models/praxis/GenerationFencing.tla": "sha256:1f7f28e8ad4f8b67189e797e4de1446134395a847de595ba3cbfc6e49ca1c858",
+        "models/praxis/GenerationFencing.cfg": "sha256:0fc08fcc8ddd781e5aa02247dd4367e62595ff6ae95105266647705ce983be85"
       },
       "upstream": [
         {
           "repo": "Praxis",
-          "commit": "a694c74730f643e189e4f92b8cd5431bb7022e5c",
+          "commit": "22fdcee27fd7e05da178633a1a2c49c246189284",
           "files": {
             "src/praxis/remote/workers.py": "sha256:73ce044bd43fd20ee362256bc3c35016b1c9c9cd92e0ced98e0a5015b75c544b",
-            "src/praxis/remote/placement.py": "sha256:6d740445cc105b78f7a890fda26404ae4fb32261ce7add77900a2fdbaa1c9672",
+            "src/praxis/remote/placement.py": "sha256:7ae5def310be1d2bd05ffb57b5af37ae669fcdf9df57905d70626a28606d32a8",
             "src/praxis/remote/recovery.py": "sha256:e40c2a22684752030d6b8f764321625dc5d09e0c20a7f688ee676863c92f3413",
-            "src/praxis/executors/remote.py": "sha256:006cf4ab0300debd24878d3d57952b5594b6de8e376e40d0692931efaff38e4c",
-            "src/praxis/kernel/effect_service.py": "sha256:a07e1dc57bf42df54ab913e8abf37797a2fb51699791063d5b1ff99ec879b74a"
+            "src/praxis/executors/remote.py": "sha256:ff6df8a6ce09a9118639a1c165b2074862b66c2b4d7aa9146a9529ac84f4e0ef",
+            "src/praxis/kernel/effect_service.py": "sha256:710359b546073d32ac85ef8d7834b974726db0c31b5938b85da364a8d6334cd9",
+            "src/praxis/remote/leases.py": "sha256:b3396222264ed1af2fa8ff8c712ca90664ed40cb356668fa1e36bb7025860925",
+            "src/praxis/storage/generations.py": "sha256:fd75054db3920ef12f30bcd1d5c439257debc8f342b2bbf15db91dfc52bb8fb5"
           }
         }
       ]
@@ -24,14 +26,14 @@
     {
       "id": "ChildDelegation",
       "proof": {
-        "models/praxis/ChildDelegation.lean": "sha256:943a962597a4017b40e2af739e5d0e9eaa9c3d1df058a09b014017019b80d0a6"
+        "models/praxis/ChildDelegation.lean": "sha256:3ee3f669925a157b43431371cfd5c657d727a130ab25a790a52bd7d04f77e33f"
       },
       "upstream": [
         {
           "repo": "Praxis",
-          "commit": "a694c74730f643e189e4f92b8cd5431bb7022e5c",
+          "commit": "22fdcee27fd7e05da178633a1a2c49c246189284",
           "files": {
-            "src/praxis/kernel/capabilities.py": "sha256:705a13df8e740f85385c111907b378a15080feaac488696cb244e604002e4ff5",
+            "src/praxis/kernel/capabilities.py": "sha256:3eb3d0b2c983acdffbe3077a089584f2d70b8b3915f6968c84f31a448a412ecd",
             "src/praxis/kernel/authority.py": "sha256:d3eeeea5ddd60e4868402b61bd138cb0bf4cf18c7378b5ac9f4d88d8b0b0fdab",
             "src/praxis/remote/delegation.py": "sha256:29aaffc6f0196fb6eab0ffa842d9e820f953d1c715e869a973b96f6669e07d90"
           }

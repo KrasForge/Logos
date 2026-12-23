@@ -32,7 +32,7 @@ def actions(receipt):
 # LOGOS-004
 
 @pytest.mark.tool("tlc")
-@pytest.mark.parametrize(("name", "depth"), [("praxis/GenerationFencing", 15), ("metron/WapAtomicCommit", 17)])
+@pytest.mark.parametrize(("name", "depth"), [("praxis/GenerationFencing", 18), ("metron/WapAtomicCommit", 17)])
 def test_the_specifications_hold(name, depth, tmp_path):
     found = tlc(name, tmp_path)
     assert found["status"] == "VERIFIED_BOUNDED" and found["bounds"]["exhaustive"] and found["bounds"]["depth"] == depth
@@ -42,8 +42,10 @@ def test_the_specifications_hold(name, depth, tmp_path):
 @pytest.mark.tool("tlc")
 @pytest.mark.parametrize(("name", "change", "broken", "run"), [
     ("praxis/GenerationFencing", ("Fenced = TRUE", "Fenced = FALSE"), "NoZombieCommit", ["Place", "DeclareLost", "Place", "Deliver", "Commit"]),
-    ("praxis/GenerationFencing", ("Reconciled = TRUE", "Reconciled = FALSE"), "EffectAtMostOnce",
+    ("praxis/GenerationFencing", ("  Reconciled = TRUE", "  Reconciled = FALSE"), "EffectAtMostOnce",
      ["Place", "Deliver", "Commit", "BeginApply", "CallOutside", "Crash", "Reconcile", "BeginApply", "CallOutside"]),
+    ("praxis/GenerationFencing", ("UndoReconciled = TRUE", "UndoReconciled = FALSE"), "AppliedMeansSeen",
+     ["Place", "Deliver", "Commit", "BeginApply", "CallOutside", "RecordReceipt", "BeginUndo", "UndoOutside", "CrashUndo", "ReconcileUndo"]),
     ("metron/WapAtomicCommit", ("Gated = TRUE", "Gated = FALSE"), "ReadersSeeAudited", ["Start", "Write", "Publish"]),
     ("metron/WapAtomicCommit", ("Counted = TRUE", "Counted = FALSE"), "RowsConserved", ["Start", "Write", "Complete", "Audit"])])
 def test_a_missing_guard_shows(name, change, broken, run, tmp_path):
