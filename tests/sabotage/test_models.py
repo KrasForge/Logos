@@ -63,12 +63,13 @@ def test_laplace_keeps_the_checkpoint(tmp_path):
 
 
 @pytest.mark.tool("tlc")
-@pytest.mark.parametrize(("change", "end"), [
-    (("Barrier = TRUE", "Barrier = FALSE"), ["WriteSuper", "Evict", "PowerCut"]),
-    (("TwoCopies = TRUE", "TwoCopies = FALSE"), ["FlushSlot", "WriteSuper", "PowerCut"])])  # cut in the middle of the only copy
-def test_laplace_needs_the_flush_and_both_copies(change, end, tmp_path):
+@pytest.mark.parametrize(("change", "broken", "end"), [
+    (("Barrier = TRUE", "Barrier = FALSE"), "CheckpointSurvives", ["WriteSuper", "Evict", "PowerCut"]),
+    (("TwoCopies = TRUE", "TwoCopies = FALSE"), "CheckpointSurvives", ["FlushSlot", "WriteSuper", "PowerCut"]),  # cut in the middle of the only copy
+    (("ClearCommits = TRUE", "ClearCommits = FALSE"), "NeverOlder", ["Quiesce", "Clear", "PowerCut"])])  # the other copy names an older checkpoint
+def test_laplace_needs_the_flush_both_copies_and_a_clear_that_commits(change, broken, end, tmp_path):
     found = tlc("laplace/SuperblockRecovery", tmp_path, change)
-    assert (found["status"], found["counterexample"]["property"], actions(found)[-3:]) == ("REFUTED", "CheckpointSurvives", end)
+    assert (found["status"], found["counterexample"]["property"], actions(found)[-3:]) == ("REFUTED", broken, end)
 
 
 @pytest.mark.tool("lean")
@@ -208,3 +209,27 @@ def test_laplace_survives_the_schedule_that_the_flush_is_for(tmp_path, checkout)
     transcript.write_text(json.dumps(torn))
     halved = replay()  # the power goes in the middle of the superblock: the other copy still stands
     assert (halved.returncode, "load returns 0, epoch 1;" in halved.stdout) == (0, True), halved
+
+
+@pytest.mark.integration
+def test_laplace_clears_its_store_in_one_commit(tmp_path, checkout):
+    """Two checkpoints, then a clear by Laplace's own code: a power cut leaves the second one or none, never the first."""
+    laplace, transcript = checkout("Laplace"), tmp_path / "transcript.json"
+
+    def event(op, sector=None):
+        return {"op": op, "changes": {"cache": {sector: None}} if sector else {}}
+
+    def checkpoint(slot, copy):
+        return [event("Begin"), event("WriteData", f"data{slot}"), event("WriteHeader", f"header{slot}"), event("FlushSlot"), event("WriteSuper", copy)]
+
+    def load(*events):
+        events = [*checkpoint(0, "superA"), event("Quiesce"), *checkpoint(1, "superB"), event("Quiesce"), event("Clear"), event("FlushSlot"), event("WriteSuper", "superA"), *events]
+        transcript.write_text(json.dumps({"schema": "fault-transcript-v1", "source": {"model": "SuperblockRecovery"}, "events": events}))
+        done = subprocess.run(["python3", MODELS / "laplace/replay/replay.py", transcript, laplace], capture_output=True, text=True)
+        assert done.returncode == 0, done
+        return done.stdout
+
+    assert "load returns 0, epoch 2;" in load(event("PowerCut"))
+    assert "load returns 0, epoch 2;" in load({"op": "PowerCut", "changes": {"disk": {"superA": None}}})
+    assert "epoch 0;" in load(event("Evict", "superA"), event("PowerCut"))
+    assert "epoch 0;" in load(event("Quiesce"), event("PowerCut"))

@@ -13,7 +13,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-OPERATIONS = {"Begin": "begin", "WriteData": "write", "WriteHeader": "write", "WriteSuper": "write", "FlushSlot": "barrier",
+OPERATIONS = {"Begin": "begin", "Clear": "clear", "WriteData": "write", "WriteHeader": "write", "WriteSuper": "write", "FlushSlot": "barrier",
               "Quiesce": "quiesce", "Evict": "evict", "PowerCut": "power_cut", "Reboot": "reboot"}
 
 

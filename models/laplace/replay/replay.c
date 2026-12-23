@@ -2,7 +2,7 @@
  *
  * The block device below is a drive with a write cache: what the store writes stays pending until the
  * schedule says that the drive put it on the platter or the store flushes, and a power cut loses the rest.
- * Input, a line per event: "begin", "write <sector>", "barrier", "quiesce", "evict <sector>", "tear <sector>",
+ * Input, a line per event: "begin", "clear", "write <sector>", "barrier", "quiesce", "evict <sector>", "tear <sector>",
  * "power_cut", "reboot". Sectors: superA, superB, header0, data0, header1, data1.
  * Built with -DNO_BARRIER the store's flushes do nothing, as before Laplace's #281. Exit code 0: the last durable checkpoint survived, 1: it did
  * not, 2: the store does not write what the schedule expects.
@@ -34,7 +34,8 @@ static uint8_t disk[SECTORS][512], cache[SECTORS][512];
 static bool pending[SECTORS];
 static char ops[EVENTS][16], targets[EVENTS][16];
 static int count, at;
-static uint64_t epoch, durable;
+static uint64_t epoch, durable, newest; /* the newest durable commit: a checkpoint or a clear */
+static bool clearing;
 static snapshot_store_t store;
 
 static const char *class_of(uint32_t sector) {
@@ -82,7 +83,7 @@ static void finish_after_power_cut(void) {
     int rc = snapshot_store_load(&store, &reader);
     uint64_t found = rc == SNAPSHOT_OK ? reader.epoch : 0;
     printf("after the power cut: load returns %d, epoch %lu; epoch %lu was durable\n", rc, (unsigned long)found, (unsigned long)durable);
-    if (at == count) exit(found >= durable ? 0 : 1);
+    if (at == count) exit(found >= durable && (!found || found >= newest) ? 0 : 1);
     durable = found;
 }
 
@@ -95,14 +96,14 @@ static void drain(void) {
         at++;
         if (!strcmp(op, "evict")) persist(target);
         else if (!strcmp(op, "tear")) tear(target);
-        else if (!strcmp(op, "quiesce")) { persist(0); durable = epoch; }
+        else if (!strcmp(op, "quiesce")) { persist(0); durable = clearing ? 0 : epoch; newest = epoch; }
         else if (!strcmp(op, "power_cut")) {
             finish_after_power_cut();
             if (at < count && !strcmp(ops[at], "reboot")) at++;
             begin();
         }
         /* A barrier in the schedule says nothing: the store flushes by itself, or it does not. */
-        else if (!strcmp(op, "begin")) { at--; return; }
+        else if (!strcmp(op, "begin") || !strcmp(op, "clear")) { at--; return; }
     }
     if (at == count) { printf("the schedule ends without a power cut\n"); exit(2); }
 }
@@ -130,9 +131,16 @@ static int drive_write(void *d, uint32_t sector, uint32_t n, const void *data) {
 static void begin(void) {
     for (;;) {
         drain();
-        if (strcmp(ops[at], "begin")) { printf("the schedule expects begin, not %s\n", ops[at]); exit(2); }
+        clearing = !strcmp(ops[at], "clear");
+        if (!clearing && strcmp(ops[at], "begin")) { printf("the schedule expects begin or clear, not %s\n", ops[at]); exit(2); }
         at++;
         epoch++;
+        if (clearing) {
+            durable = 0;
+            drain(); /* what the schedule has before the one write of a clear */
+            if (snapshot_store_clear(&store)) { printf("the store refuses to clear\n"); exit(2); }
+            continue;
+        }
         static uint8_t page[SNAPSHOT_PAGE_SIZE];
         memset(page, (int)epoch, sizeof page);
         snapshot_writer_t writer;
