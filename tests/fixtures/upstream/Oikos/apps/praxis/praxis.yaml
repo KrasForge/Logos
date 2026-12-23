@@ -36,6 +36,8 @@ spec:
       data:
         dispatch-token: '{{ .dispatch }}'
         noesis-token: '{{ .noesis }}'
+        morphe-token: '{{ .morphe }}'
+        logos-token: '{{ .logos }}'
   data:
   - secretKey: modulo
     remoteRef:
@@ -61,6 +63,14 @@ spec:
     remoteRef:
       key: apis/noesis
       property: PRAXIS_NOESIS_TOKEN
+  - secretKey: morphe
+    remoteRef:
+      key: apis/morphe
+      property: MORPHE_TOKEN_PRAXIS
+  - secretKey: logos
+    remoteRef:
+      key: apis/logos
+      property: LOGOS_MCP_TOKEN_PRAXIS
 
 ---
 apiVersion: cert-manager.io/v1
@@ -229,6 +239,10 @@ spec:
             path: host.toml
           - key: noesis-token
             path: noesis-token
+          - key: morphe-token
+            path: morphe-token
+          - key: logos-token
+            path: logos-token
       - name: reload
         configMap:
           name: praxis-host

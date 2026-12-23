@@ -10,6 +10,7 @@ configMapGenerator:
   namespace: techne
   files:
   - worker.toml
+  - hardware-engineer.md
 images:
 - name: ghcr.io/krasforge/techne
   digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

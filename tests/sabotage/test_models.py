@@ -109,6 +109,9 @@ def test_a_wildcard_range_opens_the_mesh(app, edited):
     ("apps/laplace/laplace.yaml", "        - --client-ca=/etc/laplace/ca/oikos-internal-ca.pem\n", "", "the dark ports of laplace are reached only with mutual TLS"),
     ("apps/morphe/morphe.yaml", "        - --tls-client-ca=/etc/morphe/ca/oikos-internal-ca.pem\n", "", "the dark ports of morphe are reached only with mutual TLS"),
     ("policies/cilium/morphe/policy.yaml", "  egress: []", "  egress:\n  - toEntities:\n    - cluster", "Morphe opens no connection, not even inside the cluster"),
+    ("apps/chora/chora.yaml", "        - --tls-client-ca=/etc/chora/ca/oikos-internal-ca.pem\n", "", "the dark ports of chora are reached only with mutual TLS"),
+    ("apps/logos/logos.yaml", "LOGOS_TLS_CLIENT_CA_FILE", "LOGOS_UNUSED", "the dark ports of logos are reached only with mutual TLS"),
+    ("policies/cilium/logos/policy.yaml", "  egress: []", "  egress:\n  - toEntities:\n    - cluster", "Logos opens no connection, not even inside the cluster"),
     ("policies/cilium/metron/policy.yaml", "ingress: true", "ingress: false", "a dark port is never reached from outside the cluster"),
     ("policies/cilium/metron/policy.yaml", "  ingress:\n", "  ingressDeny: []\n  ingress:\n", "the network policies can be modelled"),
     ("policies/cilium/metron/policy.yaml", "port: '8150'", "port: '8151'", "Techne reaches Metron over MCP"),
@@ -135,6 +138,8 @@ POLICY = "policies/opa/modulo-edge/policy.rego"
     (POLICY, "\tvalid\n", "", "no request passes without a genuine token, except to public routes"),
     (POLICY, "default allow := false", "default allow := true", "no request passes without a genuine token, except to public routes"),
     (POLICY, 'method in {"GET", "HEAD"}', 'method in {"GET", "HEAD", "POST"}', "viewers cannot write"),
+    (POLICY, "claims.client_id == data.edge.release_gate", 'claims.client_id == "modulo-frontend"', "a genuine token passes only with a role in Modulo"),
+    (POLICY, "claims.groups", "claims.groups\n\nroles contains role if some role in claims.realm_access.roles", "the edge policy can be modelled"),
     (POLICY, '"admin" in granted', '"nobody" in granted', "an admin can administer"),
     ("apps/modulo/modulo.yaml", "failOpen: false", "failOpen: true", "every way to Modulo's backend asks OPA")])
 def test_holes_in_the_edge(file, old, new, broken, edited):

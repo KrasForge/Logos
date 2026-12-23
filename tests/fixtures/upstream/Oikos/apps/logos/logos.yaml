@@ -1,0 +1,358 @@
+# Logos (OIKOS-019): proofs, model checks and solvers over MCP on :8300, with mutual TLS and a token.
+# Every solver is in the image and the pod can open no connection at all, not even to DNS. It keeps
+# nothing: results put aside are gone with the pod, and a caller asks again.
+#
+# The proofs about files of Oikos and Modulo ran when the image was built, and the image has their
+# receipts. A caller sends the digests of its files and learns whether a proof still speaks about them.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: logos
+  labels:
+    oikos.io/mesh: mtls
+    oikos.io/tier: apps
+    # Like Techne: `restricted` refuses `procMount: Unmasked` below; `baseline` allows it because the
+    # pod has a user namespace of its own, which Kyverno demands.
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+
+---
+# Who may call, and what. logos:check asks about proofs and solves given problems; logos:prove also runs
+# text of the caller in TLC, Z3 or Lean, inside the sandbox. A changed token counts without a restart.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: logos-clients
+  namespace: logos
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: logos-clients
+    template:
+      data:
+        mcp-tokens.json: |
+          {"{{ .praxis }}": {"client_id": "praxis", "scopes": ["logos:check"]},
+           "{{ .techne }}": {"client_id": "techne", "scopes": ["logos:check", "logos:prove"]}}
+  data:
+  - secretKey: praxis
+    remoteRef:
+      key: apis/logos
+      property: LOGOS_MCP_TOKEN_PRAXIS
+  - secretKey: techne
+    remoteRef:
+      key: apis/logos
+      property: LOGOS_MCP_TOKEN_TECHNE
+
+---
+# Morphe's repository and image are private, so the kubelet has to log in. Kyverno has the same
+# credential for the signature (infrastructure/10-security-policy/runtime-and-secrets.yaml).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ghcr-pull
+  namespace: logos
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: ghcr-pull
+    template:
+      type: kubernetes.io/dockerconfigjson
+      data:
+        .dockerconfigjson: |
+          {"auths": {"ghcr.io": {"auth": "{{ printf "%s:%s" .username .token | b64enc }}"}}}
+  data:
+  - secretKey: username
+    remoteRef:
+      key: infra/oikos/ghcr-pull
+      property: username
+  - secretKey: token
+    remoteRef:
+      key: infra/oikos/ghcr-pull
+      property: token
+
+---
+# What KEDA needs to read the queue from Praxis; the pod never sees it.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: praxis-metrics
+  namespace: logos
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: praxis-metrics
+  data:
+  - secretKey: token
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_MONITORING_TOKEN
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: logos-tls
+  namespace: logos
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: logos-tls
+  duration: 72h
+  renewBefore: 24h
+  dnsNames:
+  - logos.logos.svc
+  - logos.logos.svc.cluster.local
+  usages:
+  - server auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: praxis-metrics-client
+  namespace: logos
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: praxis-metrics-client
+  duration: 72h
+  renewBefore: 24h
+  commonName: keda
+  dnsNames:
+  - keda-operator.keda.svc
+  usages:
+  - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: logos
+  namespace: logos
+spec:
+  selector:
+    app: logos
+  ports:
+  - name: mcp
+    port: 8300
+    targetPort: mcp
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: logos
+  namespace: logos
+  labels: &id001
+    app: logos
+    oikos.io/sandbox: bwrap
+spec:
+  # No `replicas`: the ScaledObject owns it, and Argo CD must not reset it.
+  selector:
+    matchLabels:
+      app: logos
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      hostUsers: false
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      imagePullSecrets:
+      - name: ghcr-pull
+      # A check that runs is finished first.
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: logos
+        image: ghcr.io/krasforge/logos
+        command: [logos, serve, --http]
+        ports:
+        - containerPort: 8300
+          name: mcp
+        - containerPort: 8301
+          name: health
+        env:
+        - name: LOGOS_MCP_HTTP_HOST
+          value: 0.0.0.0
+        # Without TLS, for the kubelet: only whether every solver is there.
+        - name: LOGOS_MCP_HEALTH_PORT
+          value: '8301'
+        - name: LOGOS_MCP_AUTH_TOKENS_FILE
+          value: /etc/logos/clients/mcp-tokens.json
+        - name: LOGOS_TLS_CERT_FILE
+          value: /etc/logos/tls/tls.crt
+        - name: LOGOS_TLS_KEY_FILE
+          value: /etc/logos/tls/tls.key
+        - name: LOGOS_TLS_CLIENT_CA_FILE
+          value: /etc/logos/ca/oikos-internal-ca.pem
+        - name: LOGOS_SPILL
+          value: /tmp/results
+        # Two solvers at a time, each with at most 2 GB, and the server itself.
+        - name: LOGOS_SOLVERS
+          value: '2'
+        resources:
+          requests:
+            cpu: 500m
+            memory: 1Gi
+          limits:
+            memory: 5Gi
+        readinessProbe:
+          httpGet: &health
+            path: /health
+            port: health
+        startupProbe:
+          httpGet: *health
+          periodSeconds: 2
+          failureThreshold: 60
+        livenessProbe:
+          httpGet: *health
+          periodSeconds: 30
+          timeoutSeconds: 10
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          # Bubblewrap mounts a fresh /proc for each solver, which the kernel refuses while the pod's
+          # own is masked. Only allowed because hostUsers is false.
+          procMount: Unmasked
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: Localhost
+            localhostProfile: profiles/oikos-bwrap.json
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: clients
+          mountPath: /etc/logos/clients
+          readOnly: true
+        - name: tls
+          mountPath: /etc/logos/tls
+          readOnly: true
+        - name: ca
+          mountPath: /etc/logos/ca
+          readOnly: true
+      volumes:
+      - name: clients
+        secret:
+          secretName: logos-clients
+          defaultMode: 0440   # Logos refuses a token file that others may read
+      - name: tls
+        secret:
+          secretName: logos-tls
+          defaultMode: 0440
+      - name: ca
+        configMap:
+          name: oikos-internal-ca
+      - name: tmp
+        emptyDir:
+          sizeLimit: 4Gi
+
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: praxis-metrics
+  namespace: logos
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretTargetRef:
+  - parameter: token
+    name: praxis-metrics
+    key: token
+  - parameter: cert
+    name: praxis-metrics-client
+    key: tls.crt
+  - parameter: key
+    name: praxis-metrics-client
+    key: tls.key
+  configMapTargetRef:
+  - parameter: ca
+    name: oikos-internal-ca
+    key: oikos-internal-ca.pem
+
+---
+# There is something to prove only while Praxis has work: it asks when a result is verified, and Techne's
+# agents ask while they run. So Logos starts with the first dispatch and goes some time after the last. A
+# request in the first seconds finds nobody; Praxis then calls the proof unavailable and approves nothing.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: logos
+  namespace: logos
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  scaleTargetRef:
+    kind: Deployment
+    name: logos
+  minReplicaCount: 0
+  maxReplicaCount: 1   # a result that was put aside is in one pod only
+  pollingInterval: 10
+  cooldownPeriod: 1800
+  advanced:
+    scalingModifiers:
+      formula: pending + running
+      target: '1'
+      activationTarget: '0'
+      metricType: AverageValue
+  triggers:
+  - type: metrics-api
+    name: pending
+    metadata: &id003
+      url: https://praxis.praxis.svc:8443/metrics
+      format: prometheus
+      valueLocation: praxis_dispatch_queue_pending
+      targetValue: '1'
+      authModes: tls,bearer
+    authenticationRef: &id004
+      name: praxis-metrics
+  - type: metrics-api
+    name: running
+    metadata:
+      <<: *id003
+      valueLocation: praxis_dispatch_running
+    authenticationRef: *id004

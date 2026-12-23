@@ -1,0 +1,28 @@
+# Default deny in both directions; only the flows below (docs: plan section 3.2 trust matrix).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: logos
+  namespace: logos
+  annotations:
+    oikos.io/why: 'proves and solves offline: answers Praxis, Techne and Modulo, and opens no connection itself'
+spec:
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: praxis
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: techne
+        k8s:app: techne-worker
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: modulo
+    toPorts:
+    - ports:
+      - port: '8300'
+        protocol: TCP
+  # Nothing: no DNS, no telemetry, no other pod, no internet.
+  egress: []
