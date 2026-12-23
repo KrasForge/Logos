@@ -56,7 +56,7 @@ def check(options: argparse.Namespace) -> int:
     limits = None if options.timeout is None else Limits(options.timeout, options.memory_mb)
     paths = options.files
     with ThreadPoolExecutor(max_workers=options.jobs) as pool:  # a solver takes a core and up to a few GB
-        return _finish(list(pool.map(lambda p: catalog.check_file(p, limits=limits), paths)), options)
+        return _finish(list(pool.map(lambda p: catalog.check_file(p, limits=limits, backend=options.backend, length=options.length, cfg=options.cfg), paths)), options)
 
 
 def document(options: argparse.Namespace) -> int:
@@ -111,7 +111,10 @@ def parser() -> argparse.ArgumentParser:
         return command
 
     c = add("check", check, "check specifications, proofs, models and policies", solver=True)
-    c.add_argument("files", nargs="+", type=Path, help="a JSON contract")
+    c.add_argument("files", nargs="+", type=Path, help=".tla or a JSON contract")
+    c.add_argument("--backend", choices=["logos", "tlc", "apalache"], default="tlc", help="for .tla and logos.model-v1")
+    c.add_argument("--length", type=int, default=10, help="Apalache: longest run")
+    c.add_argument("--cfg", type=Path)
     c.add_argument("--jobs", type=int, default=2)
     for name, contract, text in (("solve-opt", OPT, "solve a logos.opt-problem-v1"), ("check-datalog", DATALOG, "check rules against their golden result")):
         c = add(name, document, text, solver=True)

@@ -1,0 +1,9 @@
+{"contract": "logos.model-v1", "name": "turnstile",
+ "variables": {"open": {"type": "bool"}, "coins": {"type": "int", "min": 0, "max": 3}, "state": {"type": "enum", "values": ["on", "off"]}},
+ "init": {"op": "and", "args": [{"op": "==", "args": [{"var": "open"}, false]}, {"op": "==", "args": [{"var": "coins"}, 0]}, {"op": "==", "args": [{"var": "state"}, "on"]}]},
+ "actions": [
+  {"name": "coin", "guard": {"op": "and", "args": [{"op": "<", "args": [{"var": "coins"}, 3]}, {"op": "==", "args": [{"var": "state"}, "on"]}]}, "effect": {"open": true, "coins": {"op": "+", "args": [{"var": "coins"}, 1]}}},
+  {"name": "push", "guard": {"var": "open"}, "effect": {"open": false}},
+  {"name": "switch_off", "guard": {"op": "not", "args": [{"var": "open"}]}, "effect": {"state": "off"}}],
+ "terminal": {"op": "==", "args": [{"var": "state"}, "off"]},
+ "properties": [{"name": "paid", "kind": "invariant", "expr": {"op": "=>", "args": [{"var": "open"}, {"op": ">", "args": [{"var": "coins"}, 0]}]}}]}
