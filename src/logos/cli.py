@@ -6,12 +6,14 @@ import argparse
 import json
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
 from . import __version__, catalog, drift, toolchain
-from .contracts import BINDING, RECEIPT, LogosError, load, validate
-from .receipt import EXIT, EXIT_STALE, UNKNOWN
+from .contracts import BINDING, DATALOG, RECEIPT, LogosError, load, validate
+from .receipt import EXIT, EXIT_STALE, PASSING, REFUTED, UNKNOWN
+from .runners.process import Limits
 
 EXIT_UNKNOWN = EXIT[UNKNOWN]
 
@@ -24,6 +26,41 @@ def _upstreams(values: list[str]) -> dict[str, Path]:
             raise LogosError("UPSTREAM_UNAVAILABLE", f"--upstream takes NAME=DIRECTORY, not {value}")
         found[name] = Path(path)
     return found
+
+
+def _show(receipt: dict[str, Any]) -> None:
+    bounds = "" if receipt["bounds"] is None else " within " + ", ".join(f"{k} {v}" for k, v in receipt["bounds"].items())
+    print(f"{receipt['status']}  {receipt['subject']['id']}{bounds}  ({receipt['backend']['name']} {receipt['backend']['version']}, {receipt['duration_ms']} ms)")
+    for claim in receipt["claims"]:
+        if claim["status"] not in PASSING:
+            print(f"  {claim['status']}  {claim['name']}" + (f": {claim['detail']}" if claim.get("detail") else ""))
+    if receipt["error"]:
+        print(f"  {receipt['error']['code']}: {receipt['error']['message']}")
+
+
+def _finish(receipts: list[dict[str, Any]], options: argparse.Namespace) -> int:
+    if options.receipts:
+        options.receipts.mkdir(parents=True, exist_ok=True)
+        for receipt in receipts:
+            (options.receipts / f"{receipt['subject']['id']}.json").write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    if options.json:
+        print(json.dumps(receipts if len(receipts) != 1 else receipts[0], indent=2))
+    else:
+        for receipt in receipts:
+            _show(receipt)
+    statuses = {r["status"] for r in receipts}
+    return EXIT[REFUTED] if REFUTED in statuses else EXIT_UNKNOWN if UNKNOWN in statuses or not receipts else 0
+
+
+def check(options: argparse.Namespace) -> int:
+    limits = None if options.timeout is None else Limits(options.timeout, options.memory_mb)
+    paths = options.files
+    with ThreadPoolExecutor(max_workers=options.jobs) as pool:  # a solver takes a core and up to a few GB
+        return _finish(list(pool.map(lambda p: catalog.check_file(p, limits=limits), paths)), options)
+
+
+def document(options: argparse.Namespace) -> int:
+    return _finish([catalog.check_document(load(options.file, options.contract), limits=None if options.timeout is None else Limits(options.timeout, options.memory_mb))], options)
 
 
 def check_drift(options: argparse.Namespace) -> int:
@@ -63,12 +100,23 @@ def parser() -> argparse.ArgumentParser:
     top.add_argument("--version", action="version", version=__version__)
     commands = top.add_subparsers(dest="command", required=True)
 
-    def add(name: str, run: Any, text: str) -> argparse.ArgumentParser:
+    def add(name: str, run: Any, text: str, solver: bool = False) -> argparse.ArgumentParser:
         command = commands.add_parser(name, help=text, description=text)
         command.set_defaults(run=run)
         command.add_argument("--json", action="store_true", help="print the whole result")
+        if solver:
+            command.add_argument("--timeout", type=float, help="seconds")
+            command.add_argument("--memory-mb", type=int, default=4096)
+            command.add_argument("--receipts", type=Path, metavar="DIRECTORY", help="also write the receipts there")
         return command
 
+    c = add("check", check, "check specifications, proofs, models and policies", solver=True)
+    c.add_argument("files", nargs="+", type=Path, help="a logos.datalog-check-v1")
+    c.add_argument("--jobs", type=int, default=2)
+    for name, contract, text in (("check-datalog", DATALOG, "check rules against their golden result"),):
+        c = add(name, document, text, solver=True)
+        c.add_argument("file", type=Path)
+        c.set_defaults(contract=contract)
     c = add("drift", check_drift, "compare the files behind the proofs with their recorded digests")
     c.add_argument("--bindings", type=Path)
     c.add_argument("--root", type=Path, default=Path(), help="with --bindings: where the proof files are")

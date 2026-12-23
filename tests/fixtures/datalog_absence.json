@@ -1,0 +1,5 @@
+{"contract": "logos.datalog-check-v1", "name": "absence",
+ "rules": "has_drain(N) :- outflow(N, _).\nno_drain(N) :- inflow(N, _), not has_drain(N), not intended(N).\nhas_clear(L) :- clears(_, L).\nnever_cleared(L) :- sets(_, L), not has_clear(L).\n",
+ "facts": {"inflow": [["fees", "credit"], ["pool", "deposit"]], "outflow": [["pool", "drain"]], "intended": [], "sets": [["enter", "locked"], ["open", "guard"]], "clears": [["exit", "guard"]]},
+ "outputs": ["no_drain", "never_cleared"], "expected": {"no_drain": [["fees"]], "never_cleared": [["locked"]]},
+ "missing_mechanisms": {"no_drain": {"kind": "stuck-value", "message": "what goes in never comes out"}, "never_cleared": {"kind": "permanent-lock", "message": "set and never cleared"}}}

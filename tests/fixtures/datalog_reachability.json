@@ -1,0 +1,4 @@
+{"contract": "logos.datalog-check-v1", "name": "reachability",
+ "rules": "reach(A, B) :- edge(A, B).\nreach(A, C) :- edge(A, B), reach(B, C).\n",
+ "facts": {"edge": [["a", "b"], ["b", "c"], ["c", "d"]]}, "outputs": ["reach"],
+ "expected": {"reach": [["a", "b"], ["b", "c"], ["c", "d"], ["a", "c"], ["b", "d"], ["a", "d"]]}}
