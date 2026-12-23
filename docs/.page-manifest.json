@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "pages": {
+    "/docs/architecture/overview.md": {
+      "pageVersion": "sha256:b1471a3960af963cc15c7eea0955604d99f40b551e200821def40c183e73f908",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/concepts/receipts.md": {
+      "pageVersion": "sha256:5522840cabaf4870c679d99cd78b6e6ab2544d6914e09756dcbbaf1ade874337",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/engines/datalog-and-optimization.md": {
+      "pageVersion": "sha256:89b9fb90aae9b02cf1cb42837c01e2e6695ffcecadfd85b55261be67b50a76bd",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/engines/lean.md": {
+      "pageVersion": "sha256:b3aace7824bc6e41595a0e81fafc0856e662613be5ea1ed7d53ba2d72f388c32",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/engines/state-machines.md": {
+      "pageVersion": "sha256:c8f1648146871bf2af6485092bba128e705ec76270d7c11013315ca2c5f00f62",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/engines/z3-policies.md": {
+      "pageVersion": "sha256:67a8ff3056b7861a8a4622f6094e1df49cd719f10185945e8d9211ffcb3b9410",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/integrations/mcp-server.md": {
+      "pageVersion": "sha256:f91008a8f151c50179185d60286b3175cc1a054abab1e7cbce03cb5e55ace8fd",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/operations/image-and-ci.md": {
+      "pageVersion": "sha256:432e7562439e98673ba0260aa86d740acdf270052db2ff6ddd37eb8aeafb35ae",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/operations/toolchain-and-sandbox.md": {
+      "pageVersion": "sha256:3275d4a74fe620b9cb02de9820a331f3a1dc8eaf00322ba361da51c00e986a16",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/proofs/catalogue.md": {
+      "pageVersion": "sha256:140945f796bdbde545e905881cef4418bcac87eca7180444b5bfe35f6dd41d12",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/proofs/drift-and-bindings.md": {
+      "pageVersion": "sha256:c9e75bcaaca7920836b749f838e194d3b91cc8cc8b2ded8d56d2eb5ca05f8b75",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/quickstart.md": {
+      "pageVersion": "sha256:0ddd49e149378d97b958ea8e5e3af750d1e5bbeb0cc01793c3c420df300ad7bd",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/testing/tests.md": {
+      "pageVersion": "sha256:8036d4641189c367b86abf5ebe71c8386ed704352b4250db93da181cb430bbf9",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    },
+    "/docs/workflows/counterexamples.md": {
+      "pageVersion": "sha256:3d01c43a71c9f75e973eb767cdf37f41e13ff0c2921afe9bbdf630235b574e7c",
+      "completedBy": "claude-code",
+      "completedRunId": "3d499eac-f4b1-46ea-9770-0cf9692e8705",
+      "gitHead": "519dcea971bd9a28e22027b62f1a8a294aa27786",
+      "sourceFingerprint": "sha256:e48e785710c7988bb5b0a50f96a527bf955c216bd653a5144ad7c82d5a5b290a"
+    }
+  }
+}

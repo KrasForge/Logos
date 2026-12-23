@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8036d4641189c367b86abf5ebe71c8386ed704352b4250db93da181cb430bbf9",
+  "claims": [
+    {
+      "id": "claim_9012cb955ff948d2b8b58152008d7905",
+      "statement": "If a solver that a collected test is marked to need is missing, the whole test run stops instead of skipping.",
+      "evidence": [
+        {
+          "resource": "repo://tests/conftest.py#L49-L54",
+          "version": "repo-lines-v1:sha256:d7c1227b718dfff24e50bf38b8f2b8ce40e57576237e6f99b8be89ea5395bc48:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzExYzcwMzc1Nzc0ZGY4NGVlOTA4ZWM1M2U3YzAxZTE0ZjQ3ZmI2YjIzZTY2ZTcxZGVjZjQ2NGU0NTQyNzFjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY0YTlhODAzMTRmYjMwOTAzZjdlMGU2MDFmMzBkMWMxOWY1NGZjOTA5M2FkZDUwOTQxNGI3ZjJjYmQzZDkxZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmQ3YjM5ZGVmYjMxYmZmYTBiODAwOTA5OWE4ZWQ1ZTAxZDU2ZjY5YmQzYmUxMmVmZDQ5ZGM2NGM0Yzc3ZDFlZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ed503df7485d40c69c6eebefea234d48",
+      "statement": "Tests that need another repository are skipped unless LOGOS_CHECKOUTS names a directory that holds it.",
+      "evidence": [
+        {
+          "resource": "repo://tests/conftest.py#L30-L38",
+          "version": "repo-lines-v1:sha256:b6b433f4ea69f3474dc47efc1d7257100f01c45f7502ef6e5838ab834cc8414b:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNmMzY2YjliZDlhOGQwZjM0MGEyYmMwYmUxZTIyZWVhMjA1NjhkZDc4YTQ1MjgxYjcyMWIzMGYyMmQwODdmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDJlNTNkYmQzZDAxOTNmNmI2ZjAwYTJmYWNkOThlMTNiNGUzNDJmZWEzNTA1YmIxOGRhZTU2YjE0NDg0OThmZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzFlYTczZjA2NjcxZDFjNjUxMDUxNTJlOWU5YWE5NmY3ZTM1NjQ2Mjc4ZTM0ZjhiMGJkMzcyMTc2MGE3MTU2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGI0ZDY1ODVkMWQzZWNlZTEyY2MxMDE4MTQ5OTM0NmIzMTA5ZDlmOTAxMjllOTVhMWQzMmY5NmZkYWM5YWQ1ZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f34fdecfff214909b5837e866bd11d95",
+      "statement": "The edited fixture fails when the text to be replaced is missing, so a sabotage test cannot silently change nothing.",
+      "evidence": [
+        {
+          "resource": "repo://tests/conftest.py#L14-L27",
+          "version": "repo-lines-v1:sha256:4f2b44c96edcf1324151a872d322f7221051fba19f16bc5d64e7f5590fd1a5bb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzZjM2NmI5YmQ5YThkMGYzNDBhMmJjMGJlMWUyMmVlYTIwNTY4ZGQ3OGE0NTI4MWI3MjFiMzBmMjJkMDg3ZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNDY0NDM0MzM4YjdlNGJiMGQ0Yzc0ODE3OWVkNWMyMzRjYjE4MDkwMTQ5ODAwN2UzZjhmYWM4ZDFiNGM3YjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0ZGY3YjI3YmI1ZTE4OWE0ODYxZjNmNmRhNjg0YjcxZDAwM2ZhYjgxMzcxNGRjYzhiMDcwNjY3MGI3Yzg1NDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxYzE0MjZiZWE3ZmFiYTA1YTEyYzFlMWM4NjBkYTY3YzYxNzM4ZmZjY2NjYTRmNjc2ZTRiOTI2ZGVhNjZlMDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4baf42a38b4542da8829b6d62105728d",
+      "statement": "Sabotage tests switch off guards in TLA+ configurations and expect a specific broken property and an exact run.",
+      "evidence": [
+        {
+          "resource": "repo://tests/sabotage/test_models.py#L42-L54",
+          "version": "repo-lines-v1:sha256:1ade9e79369ce53c03d25b7a1a64e168d48f4a9c7a77379c1acdb1da8c5fff8c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA3NTQ2ODMyMTQ5ZmNiYmQ3YzVlMGQ3YWVlYmYwNGYwMmNmZDM1ZTRjZGRiOWQ3N2IzYTMyZTQ5ZmM2YjI3YTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI0MDRhZTRkM2JhNWE3ODQyYTE0MGE2N2NiNzViYmZhMjg2MDVhNDQxMzQwNGIzYjIxZmY4NmJiMThhOGUyODEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU0MTUyODFiZDRlMWJmOWQ4OWUyZjMyZGM5ZDk4NDQyMTgwNDVmODlhN2U3YTc2ZGE4Y2I0ZmQ4NDU1Y2YzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlNmE5MGFlZWVhNDc5NjliNGJmZWVlM2Y0NTQ1MjUxNzkzOGY2ZmM5YmQ2Zjg0OGEyMzIxNzQ2OTFmODk0MzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_94ddc16bbef0482084d43ab70156e333",
+      "statement": "Pytest runs with six worker processes by default.",
+      "evidence": [
+        {
+          "resource": "repo://pyproject.toml#L27-L30",
+          "version": "repo-lines-v1:sha256:171fa58ed5847adfcc63cb7e4d143e127d4176d9a3cbb7ac7ed56fdd6382494f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY3NmU2NDE0NjVhNjU1MWU5ZTljZmZkN2ZhYTFlNmE0MmY5YjcyNDgwOTgxM2M5MDNkN2VkY2I1MmYzMDA2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmNkNzNhZmY0MmRjY2VlMzZmMTZlMjMzN2EzNjMwODFlZWVkMmExODg0ZjgwMGJkNWI5M2RkYWVkZjI0YTg3NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGE0MTg4NDRlMjQ5ZTgxY2VhNzY0MmIxZDFhYmQwYTllNDg0ZDc3ZTAwZGM0MmJiMzdlNDFmMTA5ODcxYmFjNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmI4NTBkMDkxYWU4MjgxODRhZDRiMDJhOWI2N2Q3YzU0YjQ4YThkYjdlMTU5YWE3MDVkOTdiYzIzMDYwYWQ1NCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T23:37:38.757Z"
+  }
+}
