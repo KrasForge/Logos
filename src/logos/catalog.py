@@ -8,8 +8,8 @@ from pathlib import Path
 from typing import Any
 
 from . import toolchain
-from .contracts import BINDING, DATALOG, LogosError, data, load
-from .runners import datalog
+from .contracts import BINDING, DATALOG, OPT, LogosError, data, load
+from .runners import datalog, optimize
 from .runners.process import Limits
 
 
@@ -39,6 +39,8 @@ def check_document(document: Any, *, limits: Limits | None = None) -> dict[str, 
     given = {} if limits is None else {"limits": limits}
     if contract == DATALOG:
         return datalog.run(document, **given)
+    if contract == OPT:
+        return optimize.run(document, **given)
     raise LogosError("INVALID_DOCUMENT", f"{contract!r} is not something to check")
 
 
