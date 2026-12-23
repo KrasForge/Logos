@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:cd747b995d9a529af0e638a9411eabf9d189fe6657eda6ac94b7be5c4aae640c",
+  "claims": [
+    {
+      "id": "claim_f5c9783a3b7e48359fecfbfaacb11546",
+      "statement": "Counterexamples can be exported as readable text, a pytest module, a Laplace fault transcript or an audit-core scaffold.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/counterexample/export.py#L110-L110",
+          "version": "repo-lines-v1:sha256:f85fe59361a4833fab60eab966ef9f80ea5fa08fec2711d6b80bad980ade6b06:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg1ZmU1OTM2MWE0ODMzZmFiNjBlYWI5NjZlZjlmODBlYTVmYTA4ZmVjMjcxMWQ2YjgwYmFkOTgwYWRlNmIwNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjg1ZmU1OTM2MWE0ODMzZmFiNjBlYWI5NjZlZjlmODBlYTVmYTA4ZmVjMjcxMWQ2YjgwYmFkOTgwYWRlNmIwNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzExZDdiNDc4NDQ2MDZhMjQ4ZjM5YTVjYTA3ODhhMjM5NzI2YmEzNDVlMmUxYTVlNTFhMGFiOWU1ZmZiMzI0MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNjY2NjZjJiZTIxZjBlMDNiMDA4MzQ4ZThhZDdkOGE2NDFlMWFmOGVkNGVmMGFkNzkzOTBkMmRkNDkxZjY0MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e7113ca7609440cabe84836b4acef15d",
+      "statement": "An export is refused when the counterexample no longer has the digest it names.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/counterexample/export.py#L113-L122",
+          "version": "repo-lines-v1:sha256:ecc1a49d43981b99b77f93b9b45c14af51d3040f7d9f2e0d1ec7526ecfcab62a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjOTJjZDBlZWUyNzVlMDU0ODhhYzg0ODk3NTBjYmFmMDZlMDU4NGRjZjIyYzU4OTE4NzUzMThkNDRmNTkzZWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmMGQ3YmM3N2ZiYmVjN2M3ZjIwNjA4MDY2ZTc5MmJhYjA4ZjkwZDViMzE1YzAyOGM2YzQ1YTg1ZDlmNzA4NmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhMTdlNDhhNzc4Y2Q1NjFlNDE2ZTZiYjRkOTBjNGU4YWY3MWJhODMxNzFiZDIyMGUxY2ZkZTgxM2VhYmRhYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6cfaae87e3e741f0ba0db2fbbbbace04",
+      "statement": "The generated pytest module relies on a logos_replay fixture supplied by the repository under test and fails if the schedule breaks the property in the real code.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/counterexample/export.py#L50-L54",
+          "version": "repo-lines-v1:sha256:a2ac2813eda94e41d4936b1b65a8d5b1abc6e03e5e786f665d26c063708ae939:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGU3MGI4MjlmOTEwYTJjYWQxYjRiMzkyNmI1MTVhYmQ3MzhjMWQwYWY3NjhjODFiN2E5YzBmNGEyMDQ2Y2YyYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTZhNzE1MjU3MmVlODRmMTA5MDZjNzRiOWYyYTkyNDM0ZGRhYjBlM2M0MjgxM2IwNGU1OTdlZmNlYzk1MWIyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzhhM2FlZDBhOTZhY2I2ZDlkNWRhMjI3Mjk0MmI2MjgwZGViYzJkMDA3MGRhOGE1Mzc3NjMxNDBjNDk1ODRmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjY1ZDIyMmNmMzJkNDUzMjllZjdmZWU5OGFkOTZjYTA2NzgwNDI1NmQ2ZTA0NzIwZjExNjMyYjcxMDhiOTU4NSJ9"
+        },
+        {
+          "resource": "repo://src/logos/counterexample/export.py#L80-L82",
+          "version": "repo-lines-v1:sha256:a754d40da6d8ae960c954803d9b9d14d07b513d191136eae58330596a7a10a6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjU5Nzg3OGVhNDcxYjg5NWNmOTk3YzgwYTcyNDhlZjRlYTUyYTE2YTkxMGI2NGVmODIxMWU1M2I0ZjNmZDhjNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzdhY2E5NzFlNmM0NDI1YzRhMzkwZjlhZjI0MzZiZmZlMDIxYmEwNTgxZTFmMjU3YTI2ODg2ODc0ODY1ZThhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWE4MmViZTllZDQwN2MzYTZiYTRiMDAzNDI5MmJhYTUyYzExY2U1YWUyODYxMDc0MDJkZTQ3OTJlZWVjYWNmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGM3ZDMyMzY3YjBiNmM2MTk4NTRjNmQ5NjIzODIwY2YyNmI3ZTM0ZDU3Yjk3ZTM0ZDMzYzZlNzY4YmJhYjhiYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_80251ec0fe4d4338bd564420e78fe8f3",
+      "statement": "The SuperblockRecovery replay compiles Laplace's own snapshot store and exits with 1 when it loses the checkpoint, 0 when it does not and 2 when code and schedule do not fit.",
+      "evidence": [
+        {
+          "resource": "repo://models/laplace/replay/replay.c#L1-L8",
+          "version": "repo-lines-v1:sha256:d5414e9835979a0bf555c83e44eed9b5d2fadaada172c0d346e6e1eab9854407:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY5NGViNjQ3MzE0ZDI1OTAxODlmNWQwZDBiZDRjNDhkNmNlZGQxYmI2Y2E4YjFiYmI5YTFhMWI2OWFmOGZmNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzI3YzkxNjM3YmMzYzcwYzZhMGEyZmVkOWQ4ZTJjYzcxYzQ2NDU2YzMzOTZmM2NkNTI3YWQwNGI5ODhkM2RmNyJ9"
+        },
+        {
+          "resource": "repo://models/laplace/replay/replay.py#L1-L6",
+          "version": "repo-lines-v1:sha256:ce6e33329f4e2d0469b663181f53477fdf53f2fe0c2982ffce9ff25482f31792:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRmMGRlZDgzMjgzYTI5MzhhMTdjMzVhNTAxOTE1Y2VhNmEzNmNiYjYxZjdiMzU3YjRiNmU0MzBkMDhhNDYxOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwM2VjZGQ0YTRkMTBmMTljNzNmZDQyZmQxMjQzN2ZkMzM1NGE4MjY4MTYwNWRhNTI1NWE5N2EzOTA2OGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjgzNWI0M2U1NjcwZTUwNmQzYjUyNWVkOWNlYWFkOWRjMzVmZTg5MGQ0MjkwMmRkZjU1NzA0YTNjMjhlZjA0NyJ9"
+        },
+        {
+          "resource": "repo://models/laplace/replay/replay.py#L32-L37",
+          "version": "repo-lines-v1:sha256:8e86ce819b905342438bb9bcf93d17d3057db8310c51356ef13dbddb8073e1a9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmQ5OWM3NTAxMTQ1MGVmZDg1ODZmMGEyMDRjYWUzNzI3NDM3YTkzMzgxODYzN2I1YWIwNTFjNTZkOTlhZTYzNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTEzNDk4MjU4Yjg2MDMzYzQ0Mzg5M2U0NGExNzQ3MmY5ODg5YjQwODRhM2M1MWRjNzE2MGY4NTgzNTcxZWI2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjI4ZTEwMTQ0NzUxYzhmY2M0YjdjMGJhMjM3NGYxNTAxODk4MDlmZTA0OTJkMjIwYjkwZjE4YmFhNzY2OWM5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Q0MTM0MGNjMjM5YTE1OWNlOWI2MDIyZTlmNjMyMjgzMmUyZWFkNzZjYWU5ZTQ3NTRkMjEwZWI4ZmI2ZDVlOCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:24:33.435Z"
+  }
+}

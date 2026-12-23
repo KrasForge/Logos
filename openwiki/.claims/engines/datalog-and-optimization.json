@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:fc200a2de0747cb78d20f114861a00288beae048c8ef47a5ac5dfa0608aec90c",
+  "claims": [
+    {
+      "id": "claim_328e883263a8435c918a60d4d92474e5",
+      "statement": "Datalog rules must bind every variable of the head, negations and comparisons in a positive literal, and negation inside a recursive cycle is refused.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/datalog.py#L145-L155",
+          "version": "repo-lines-v1:sha256:95142ab8378358fe119a7d0be029e2b72065eab775cca326896b51866cf1af34:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlNGYzNDk3YzE3YmZkYTU1MmU4NWE4MTNjM2IxMTEwNGQ5NjE3ZjdiZTE4YzkwYmEzMDFjZGI3YzYyMGYzNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2ZTljZTE4NGFmZjYxYjc1NWQ1ZDExOGY0NWRjMzVmYzRhMGJkM2Q5MzkzMzJiNjg4M2ZmMTc0OTBkOGYzMzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3MzI5MzAxZWNhNDEwZjI5ZTRmYWEzYTUxOWUzOWE5MWJhMzU0MzM3ZTFjMTBkMTQ0NDUyNTdkZjQ1ZWY4NmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyNjRhNmJmZGFhNjUwY2I4NDNmMjQzNTY1MmM4YmE4NzY2YzNhZGQ4ZjdiOThiMTYzMWM3MGE2ZjNjMTgwZTEifQ"
+        },
+        {
+          "resource": "repo://src/logos/runners/datalog.py#L192-L203",
+          "version": "repo-lines-v1:sha256:a8f7fbc411276b2728037b859663a3f723243a7847d795ef14b6a3fe5d0fd0d2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjZDg3MDcxMDJlM2I4ZGVkMWFiY2Y5OTFkMjNkNDQxZTFmNTU5ZjZlOTc3ZjI4OWE1YzNiNzk4NGJkMDZlOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkYjgzNTJkNmRiODcyNmMyMmUwODY5OWY1ZmNmMzVlMWFhN2FiYzIwMzA0YzhkZjBlM2I3ZDM2MDJhMmMzNDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJkZGQ0Zjg2MGIxMjE1NWVkYjA0YjQwNDg5ZWFjODViZTdiZjQ3ZDVhOGUxN2NlY2E0MTZlMWFmYzI1ZWVkNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjMWYwMmZkN2VjMWQ0NjJjMGNiODE4Yjk0OGZmZTRmNzE1YjJjMmM0MzI2MzBjMjMyZGZlMzRkNDI3NDNmYTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c51945a7eb254c42aa5e43b52199e039",
+      "statement": "An output that should hold rows but derives none is reported as EMPTY_RELATION_REGRESSION.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/datalog.py#L349-L351",
+          "version": "repo-lines-v1:sha256:d99ffaea59948d23e2e88acdfda7125904e8180988e4f207096d2b555952ec3c:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNlYjA2NDNmZDM4MGM3MzIzZDQxZThjMDYyM2I1ZTJlZWZjYzQ0NDA4MjIyMmViMmEzOWE4MmMwZGQ2Yjk2MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODA1YjViNDE0OGExNTM1ZDVhZWNhMmZlMDU5YTNkYzdmY2I4NTFiNDhhMTEzY2Y2Zjc2MjYxZjcwYTEyNTVlNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWE5N2FkMzRmMGZkZGM0NzY5NDg0OTUxZTQyMTgxNzkxMWRmMzVjMWYyMjg2MTEzNmYyYjdlODYxODhkYjlmOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2M5NjBlYmE3MTM4M2FiYzY4MGNjNzM5MmUxYjZjNjQ3YTg3MzE3ZWMwM2FiZjBjMTVjMGM0YTI3NWU5OTEzMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a3dc154e92264a18bd1e65db06bfb3ba",
+      "statement": "If Soufflé cannot run, the claim souffle_agrees is unknown rather than skipped.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/datalog.py#L341-L345",
+          "version": "repo-lines-v1:sha256:7fc3b3c265996b1dbb71c8131b7724a661392e303ac7eded43ccec70a54338cd:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWRhNWM2NmUxN2IxNDUzOTc4MzRiOGM4NTRkYzQxOTNlMjEyNTE4MGE4OTk2YTE0YzMxODgzMzI2YjJlZmJjZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWQxNDU4YzRkM2YzYTJlMjc5YTA0NGNlM2YzOTZlNzQ4MGNjMjZmOWI2ODJiNzg3OWQ4NDc1NWY0MWQ1NDkyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzYzYTZhMzRmODM1NWUzMGY1MDMyNjU4MmMyNTc4OWI0MjgzNmRiYjIwNzkxODg1MTEzZTNlYmI3MWVhNDRjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWE5N2FkMzRmMGZkZGM0NzY5NDg0OTUxZTQyMTgxNzkxMWRmMzVjMWYyMjg2MTEzNmYyYjdlODYxODhkYjlmOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a3404e61e24d411991ece611bfc66aac",
+      "statement": "Among equally good cut sets or selections, the first in lexicographic order is returned, so answers are repeatable.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/optimize.py#L119-L120",
+          "version": "repo-lines-v1:sha256:9b699c1d0b5a2a4fde7eb9c9e43bb8a7f0ab11553f15ccba9da46f4a79ac52e3:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTMzNTI4ODllMjFjMmEyMTI1ZjBlODU2NGRlNTYxM2U4YzdmODNlODAxNmVjYjc2OWUxOGM3ZDQ0NjJjMDYxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzQ1MjkyY2Q4YjIwYzUyNzgzN2MwMTYxY2M5OTFmOTUzMjlhNTM3YWQ2YjAwOWNmYzhmZmI3N2RjMDJjZDczOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmY5YTQ2MGMxYmQ1MTg0OWFjNzJhNmI1YzQ2N2E5OWI2NTRjNDcwOWM2N2IwN2QwMTk3MzRlOGMzYmRiODgzZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjVjNWEzYTM0MjI2YTdiMzRiNWQ1MDk3YTg0M2EzYTdlOWY0MjBhNjQ1YjlkZDUzYzRjYmEwNzYxZGVhNGFjZSJ9"
+        },
+        {
+          "resource": "repo://src/logos/runners/optimize.py#L139-L140",
+          "version": "repo-lines-v1:sha256:e437176345d393b2000a7490ca5e370bbace305185a4083027fa6408b8027b93:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODMyMzY5YTk2Yzg0ZGY0Zjk4M2YzNDU4ZTQ0ZTBmOTUyODgzMWI4MzQ2OGI1MzVjMTE1ODcyODBjNjZkNjhmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWE4MmJhOGMyZjdiMzA2ZWE4OGRjNzlhYWY0M2E0N2JmZjcyMmFmYjllMTUxY2NkZTQ0NjQyOTU1YWVmZTE2NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODI1MDBlZDlmZjQ3MDkwMmJlNzY4ZjRmN2EyZGEyYTdlMzA1MjY1NTc2ZWI1YzU1MmQ4MWE5ZDc0NTRkOTUzNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDVlZjY4ZDRmOGRhNmQzMWEyMTdhNjQ2NjY1YmZiZGI0YTQ3MDRkNDQ4MjczYzdiYjUwYjJjYWIxYmIyNDllMCJ9"
+        },
+        {
+          "resource": "repo://src/logos/runners/optimize.py#L72-L86",
+          "version": "repo-lines-v1:sha256:9be2dc347c3574ed7023160cceec942d6a7a289cefa0ba74e5eee1f7ba876535:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1M2FiMWZkMzNmZDg2ZjdiMzU2ZTEzZWQxZGU2NTc2NDI0ODAzYjgzZTcxN2RkYTA0NzY1YjEyZGY1MjBhMDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjM2M4MWViZDAxYTczYmIwYWNmNDE5Zjc5NDRlYzM5M2U4MDU5NjZiZWRjMDE2MDFjNDVmZmZmNDAwODJkNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM2MmFhNmVmMTBkYTdjMTcyZDliN2EwYjdlYzFjNmQ3YTZjNzI1YjA3YWFhYTRhN2ExZTA4MWFjOGYzYjQzZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkMjcxOTE4MTk5MTI3NjE4OGI0ZTQ4NDFjYzQwYTFlYzRkYWNhOTVhMzU3ODM5YzNhYzY5ZDgwYTYxNTQxOWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_79a76d7b3f0f4812a1fe11700b14be02",
+      "statement": "A cut set found greedily above exact_limit is not claimed to be smallest and leaves the receipt inconclusive.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/runners/optimize.py#L114-L115",
+          "version": "repo-lines-v1:sha256:f8700670a360f22f0d7e6d2f4cd8d849fa2ef2a435f6042a395a1789e6f33589:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTEwNzg3NGY5NThmNmEzZjQ1OTYyNjk4ZmY3OWE2ZmIwNDg2ODk4MGJhMzZhNzdmMzk0ZTNmYmQyZGJkMjQ1OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzkxOTg5MzZiNmI5YzBjZDM1MmI2ZjNmOTJkZGM2YmQxY2MxNjBhMWRlY2I2ZWUwNzk4N2JlNDNkNjAyYjc4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOThhNTBiMmU4ZGY5Y2ViZWM0OGE3NjcwZWFjZWIzMmZkMWE2OTk5NjMwM2Y3ZWQwOGQwNzhhNzBjNGEyNDA0YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmY5YTQ2MGMxYmQ1MTg0OWFjNzJhNmI1YzQ2N2E5OWI2NTRjNDcwOWM2N2IwN2QwMTk3MzRlOGMzYmRiODgzZCJ9"
+        },
+        {
+          "resource": "repo://src/logos/runners/optimize.py#L123-L128",
+          "version": "repo-lines-v1:sha256:1fdaba63ddba202440c480f64e144f6677753b99cdbdba797034dc62f3d986e6:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjY1YTk0ZmU1OWFjYmY1ODIwNzkwYjRmOWZkMTU0NzkwYzljMWRmMGQwZDk4NDhjYWU2OTIzNDM0MDU5ZTgwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDdhNjVhYjFmNjc5MzkwYmM2YTFjZWE5MDE4M2RjNWI4NDI3YzYxOGE0NGVlNDU5ZTM0ZDY3NWQwYWQ5MjlkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmI5OWZlMWUzY2Q5YzMxNTEwZDJjMzJlNTRjMmRkMDEyOWZkNWJlZWQ0Nzc2MWI5MWFiNTIzY2RlZDE4NzAwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGZkMGNiYTNiNDBiZTJkNTM0NWI0ZDUzMmYyNzM0Y2VkNjFlNTdiY2Y4YTg2MTk1MWU0NWE1MWUxNGFhNzkyNyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:24:33.435Z"
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:298f4e814bcd367e092825728f26869f2f899e34d6c5d48a7eafd9bc8c1878ed",
+  "claims": [
+    {
+      "id": "claim_c9d42206c2c04b4298f2576575dde7c9",
+      "statement": "Model, Z3 and Lean tools need the scope logos:prove; Datalog, optimization, drift and read_result need logos:check, and callers see only tools of their scopes.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/mcp/access.py#L14-L14",
+          "version": "repo-lines-v1:sha256:d42228001e223361ca2bb5ebbc27cb12f7928f42c0f7f3544c0bf08707ca1d94:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQyMjI4MDAxZTIyMzM2MWNhMmJiNWViYmMyN2NiMTJmNzkyOGY0MmMwZjdmMzU0NGMwYmYwODcwN2NhMWQ5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDQyMjI4MDAxZTIyMzM2MWNhMmJiNWViYmMyN2NiMTJmNzkyOGY0MmMwZjdmMzU0NGMwYmYwODcwN2NhMWQ5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmM5ZTc2NDQwMGZiMmU3YTQ4ZDRiOWFlYTUyNmQyYzI3NjYyMDUwOWQyNmUxNDA5NzYwMGUwZDAwNGU1ZThiMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzBjZTNmMjRhYjQ3YzJmNWE5ZDMzN2YzNzdlZDg1NzNmYTU2NTg0MDc2NDAyZjFhZjA1NGEzZGVkNjE5NDYyZiJ9"
+        },
+        {
+          "resource": "repo://src/logos/mcp/server.py#L58-L62",
+          "version": "repo-lines-v1:sha256:c4dd1c1a77a3cc467973969c6af0fac1d9d1353a5bac82135072897bd4acfb25:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmI1NGZiODViNWEwMWRkNmFjNzk0ODhhY2NmMmU1MzYzOWM5ODdjNmUxNGI0N2RjM2ZkYTIzYzRiNGY3ZDc2ZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzNjNzI3ZDkxOWYzY2E4ZWZjMjg2MzNhNDg0YWFkMTkyN2IyY2VjMGFlMzJhNDQyMTBkYzdiN2U5MjE5ZTdkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTQxNDRlYjQ2YWE4M2MwMjc1OGMyNWVjNzc3OGViNTFiMTExZjY3YzAwNWRlNGY2ZWNiNWI3MGE4MDk0MDkzYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTBkZGJjMDk3ODdkMDBkNTY1MWM4ZDVmMTQ5YWViODYyY2Q5MmQ1NzViNjBmZjgzY2QyNDUzMGE0MTRlMjgyNSJ9"
+        },
+        {
+          "resource": "repo://src/logos/mcp/tools.py#L171-L202",
+          "version": "repo-lines-v1:sha256:119841a8cf051a75a85088a48b4d29a81659e62af81c47709cd30e53598f9237:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjMGQ2NTRiZWQ4MTllNGQ0NTMzZDA0OTAwNzQ2NWU5ODc0ZjY1MTk2NGE3NWY0ZGVmZmE0NDE3ODNmOGI1M2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYxMDkyNDM5NDAxMTZkY2JhNzg4YTRhNTZlOTEwNjk0NDcwNjdkOWM1NjRkMDUyOTZjZDI0M2NlY2E0ZmQzOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVkZjQ4YTg2ZmVjNDY3ZjAyNzdlNGYyMGEwNzM0NDI0MTlkZjZhMTZkOGI3OGUxYzMzMjU3MWFlZjk0Y2FiODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5YTE3MjU3YzgxNzc3ZjhiZDA4MDhkOTEyOTQ1M2M0MzQyNDQ0ZTMxMmUxMWFhOTFhOTA4Yjg4MDY0MWMzNDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fe4d8a30bea7496a9e4d8a265669ecd6",
+      "statement": "Answers over 2048 bytes are stored by digest and summarized; read_result pages through them, and the newest 1000 are kept.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/mcp/tools.py#L22-L24",
+          "version": "repo-lines-v1:sha256:88175089da143e544987171427bdeed7d1cafc0411053c9e3b21fafabdd542a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTg1ZTJlNjNhYTQ2MjJlZmVlZDg0MDJjYTBhNzg0Mzg1YjA3ZTU5MmM2NGU0ZTUxY2FmYWIwNjQ4NzQ2YWEyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGI0ZTRiZDFiYjFiZWFhZjJjZjM3NzMzN2ZjMzRjNTIyZTI3NThjMmVhNjBkMDY3ZmMzZjUyN2UxYmEzNjlmOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjZkMjBiOWU2MjdmZDZkNDc1Yjg1YzAzMDk4NmVjMTgzZDAwOTMxYmI3ZGZjYjM0ZGZmOTYwODZiM2FiZDAxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzNhNmU2ODVjNDQ4YjNiMDU2ZDIxNGI3OWNlZjAyYjJjNzRlZTZiMjA3YzllMTE2MzA5MTAwODI2Yzc5YzExZCJ9"
+        },
+        {
+          "resource": "repo://src/logos/mcp/tools.py#L38-L49",
+          "version": "repo-lines-v1:sha256:45c6eb06cff9ebb59faa04522eee49b4316960a79004817e502fb2f1279ef813:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk0OGY4MjgxMzQ3NzQyYWFiZTRkNjJmNTEyMGNlNTI1NWE1ODcxYmRhNGU2YmE5NzNkMDI2MzViOTY3ZDQ3OTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjNDQ5Yzk3Njk5NDQwNWQ4NTYyMjZiNmIxMTczOGMwMzBhMTY5M2JmYThkMjEzY2I4YzIyYjJjNjZjYTczMzUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmNzFiNGExZTM1OGI1YTU2NDEwZjZiZjMwNzU2NWQ0Mzc3ZWViMWVhMjc2NTcwNzA3MzMyOGQ1NGRkMGUwOTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxNzM5ZTk0MmQ0MmI2Yzc0MTJhYWJlYjJmYjIxNTNmNGI1YTI2YTExNjMwMWUzOGIyYTJlYTE2NGFmMzAyYTgifQ"
+        },
+        {
+          "resource": "repo://src/logos/mcp/tools.py#L60-L65",
+          "version": "repo-lines-v1:sha256:82d9c85123763ee1a8643e3bad78b8f6209ebbd80d4328b7f296ad9ffe6dc4d5:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDM1ZDU0NmFhODZmZDk2MmNlNDUxMmI0MWVkZDY3ZGQ4MmNjNDQ1ZGIzZDZmNGI2ZDEzYTkyMjhlNjYzMmYyYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlZWMwM2QyZmFhZDQ5YzRiYTI4ODA3MzMxODEzZTk5YWQ0NGQyN2RhZTdjNjYxOWZhMTlkNjFhNzhiNTZjZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzFjODNiZjcxMTE3NmQ4Y2MxZGRhZDBlYWQxNTk5Mzg2ZmM1YjdjYzI1Y2Y0MmZkYzEyYzlkNDYzN2ExNjM5YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc5MzhhZTRkOTcxMTQxMGM2N2NiMjExOWZmOTY4ZTE0ZTFiYTY4ZjJkMDM4ZjI3NDE2ODliNzhkYTY4YTgxZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_747eebaba98b426887ccf503dca3c851",
+      "statement": "A token file that cannot be read lets nobody in, and one accessible to everybody or with a token under 32 characters is refused.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/mcp/access.py#L13-L13",
+          "version": "repo-lines-v1:sha256:26a063bbfb51bd095b923ae7e85d7763209c0f2fb2c796dae550a01e2f405ee8:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZhMDYzYmJmYjUxYmQwOTViOTIzYWU3ZTg1ZDc3NjMyMDljMGYyZmIyYzc5NmRhZTU1MGEwMWUyZjQwNWVlOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjZhMDYzYmJmYjUxYmQwOTViOTIzYWU3ZTg1ZDc3NjMyMDljMGYyZmIyYzc5NmRhZTU1MGEwMWUyZjQwNWVlOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTFjOGUzYmE4NTFlM2Y3ZWVhYmVmOWY3OWRlMGE5ODZiOTc2NjVmMWJhNWY4NjUyYzAzODVlZWFjNDlmZmI1OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTZhM2M0MzA2MWNiNzI1ZWUwZTE3M2QwM2EyYTY0ZmJkMTU2MzM3MzRlMDJmMGQ0ZTE2MjFlMGNmNGJhYWU1NyJ9"
+        },
+        {
+          "resource": "repo://src/logos/mcp/access.py#L40-L45",
+          "version": "repo-lines-v1:sha256:c19b93780698d64c0e3d45a7cc8dcfbad2b4f616901d64aeee7e21d961cf9784:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGQ1YzUzMTYzOWRhN2UzNWZmOTdkM2VkOTFkNGEwOTc5NGI4ZTkzYjg4NTk2NjA1M2MzYWQxYWYxYTUwNWRmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjhiMWU5OWI5NGIyYzY4NWE5NmE5NGU4NTBkYTQ1Zjk3YmM3MWViODY4NzYxZTdmNWY5NmFjZjE1NTQ0NWIxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmJjNTQwYjg0NmY1MTljMmU3ZWJkZTllNmQ4ODdhMDk2MTE3Yzg1NmQ4NzI0YjFmYzQxYzdhMzgwMmQ0ZmIwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDg4M2FiZjM1YzZkZDRjNzM3NDNkMTI4YjBlMmI4MWVlNjlhNTE4N2NlYTk5ZmIyYWU0NGU0NWUyMWJkOWE3OSJ9"
+        },
+        {
+          "resource": "repo://src/logos/mcp/access.py#L53-L57",
+          "version": "repo-lines-v1:sha256:182368fd3664f72fab1a4614edf2be51ea23ec92207ddd962fa2e97b7d88e8bb:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjU3NGUzMmQ0NjFkZjY1NTVhODgxNWVmYWM1YmM4NmY5Nzg1NWI2MDUxM2JiMzE3NzhmYzE2YjE3ZjQwNjU1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYzY5ZTUxNWY5NTE5NGViZmMxMTExMWI3ODNlNWYwYmQ5YTJjYThmZjAzNWJkYjRlMjg5YzQxZWRiZDQ1ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTQ4NWJmY2ZhYmNjMjEzNWNhMjQ1Yzk1N2E0N2Y5MDBjZDcwOGY5YTIwY2E2NTAxMDgxODg0ZWVmY2ZiYzgyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjRkMGE0MTAyNTMwOGM1MTBjNGE4Y2M4MWRmMGMxMDM0MGI4NjA3MTA0MDUxMmFlMGUwNDI0YWI1MDhjNTk2NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bc265d6d65f94493a68ca03e39ac4aa3",
+      "statement": "Without mutual TLS the HTTP server listens only on the local machine, and mutual TLS needs certificate, key and client CA together.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/mcp/server.py#L214-L218",
+          "version": "repo-lines-v1:sha256:54a9102669365307b18e66ad555c3d37ad4c33fddf03dd779ae0b79e909d48b9:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWUwNWVhM2I5MWU1Y2E3YjY0ODg2ZjgzZDBiY2VlZjliYWMzNzYyYzFiYmRkZTI3ZmM0NWRmZDdjYmU4MTNkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTdlYzhkYmQ5MWQ1N2ZiZGU3NGI1NDZhMzRjZmViMDc0ZWUyYTU0NTAyMzc2MzIzZWVkMDI5NjUzN2E1NTk0YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTc3MjEwMjI1YjBhYWFmYzFlZGEzNTQ5M2NjOTBkNjAxZWY0MDVhNTU3ZjU1NTMxYjQxNmU3MTRkNzQzYzI5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzUxMzEyZWExZWRjNGEzNTFhNWY0NDhiYmUyODNiNTE4YTA3ODFmYmVhNGY3NDVhZTczNTBjOTI2ZjM0NjljNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6c2635c1b2004e339871871bc96556e7",
+      "statement": "A renewed certificate is loaded without a restart, after checking that certificate and key match.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/mcp/server.py#L135-L149",
+          "version": "repo-lines-v1:sha256:d95f57981df628b6648ed013c0d3e1c97b57f3aec3c084da1e2bad9676b62414:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMzUyZmFkYjFkNGQzMDEwNTM0MmIwZTE2NWJiN2I3Yzg0NjQ3MTRkZmJkZTI4M2U3NjE1MWMxOWQ2MGYwYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlZTNkNjM1ZTA4ODE1OTk5MjFkNmMwNDE0Y2FkNTJhYjIwZmExZDUyMWIzYmZmNTc4NGMyYzk1NDQyNGMwOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlhYmE5YmNkZmIzZThjMWRjNzNiMTUwMTJmYTc2YjI2NDFkMWM2NDllNzAzNDA3MGI0NjZjOTQ5YTk2YjBjY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllY2VmNzcyYTJiZWI4NDllOWM2MzgyNmRlNzI2ODkyNzk2ZGQwMWQ3Y2M3N2I5OWJhOTBjODI5M2U0N2ZiZjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5e004a46ae934a6b9f48be896c46a329",
+      "statement": "The health endpoint answers 503 while a downloaded solver is missing.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/mcp/server.py#L111-L113",
+          "version": "repo-lines-v1:sha256:efc443a94777a1179e65493c9a6897dcbd252faa515c63c8e966a6913ff75ba3:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQ4YWM1OTYzNWVkNjg1Y2FlNGY2ZjA3NTRmMjNlODliMTg2ZTA0ZGFjZDQ5ZmUxZWVjYWZmMTUyZjZlNzI1NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNiOWE1YmY3ZDA4ODA0ZTViMzgwNGViYmFhNjUyODA5NGM4MWM1NTViNDc2ODk0NzYyYTRiMmJjNDFlMDJhYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWJlZDUxOWQwNDQxOWU5YzIxZDczMWMyMTQzMDhkNDVhYTcyZmVkZTU3NDY0Y2ZhNDdiMWQ5ZTBjNWMxNmNmOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmZmOTgxMjg1ZWQ4ZTlmMjM4ZThlODg5ZTQxMDc5NDg2MmRmM2U2NDhkNGY2OGI4ZjczNjdiZWRmOTFhN2VmNiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:24:33.435Z"
+  }
+}
