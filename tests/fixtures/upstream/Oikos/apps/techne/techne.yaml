@@ -62,6 +62,10 @@ spec:
     remoteRef:
       key: apis/morphe
       property: MORPHE_MCP_TOKEN_TECHNE
+  - secretKey: CHORA_MCP_TOKEN
+    remoteRef:
+      key: apis/chora
+      property: CHORA_MCP_TOKEN_TECHNE
 
 ---
 # What KEDA needs to read the queue from Praxis; the workers never see it.

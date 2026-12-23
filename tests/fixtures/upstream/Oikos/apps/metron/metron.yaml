@@ -218,6 +218,9 @@ spec:
         - *root
         - name: METRON_ASSETS
           value: /opt/metron/assets
+        # The published tables by name, for DuckDB: ducklake.db. The image has the extensions.
+        - name: METRON_DUCKLAKE
+          value: 'on'
         - name: METRON_DUCKDB_MEM
           value: 1GB
         - name: METRON_THREADS
@@ -301,6 +304,9 @@ spec:
         - *root
         - name: METRON_ASSETS
           value: /opt/metron/assets
+        # The published tables by name, for DuckDB: ducklake.db. The image has the extensions.
+        - name: METRON_DUCKLAKE
+          value: 'on'
         - name: METRON_MCP_HTTP_HOST
           value: 0.0.0.0
         - name: METRON_MCP_HTTP_PORT

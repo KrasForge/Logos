@@ -81,16 +81,16 @@
       "upstream": [
         {
           "repo": "Oikos",
-          "commit": "152b62da809295f04c36752c0c931d3249953102",
+          "commit": "912dba2326a178fb130a1ea181df5e43b88be491",
           "files": {
             "apps/chora/chora.yaml": "sha256:8481300fa6140bead26e7afc5bd949e49664f243800fed15bcde0700c0fa295f",
-            "apps/chora/kustomization.yaml": "sha256:4886d686f1771c5e709b506f318510b3e2e237426cdfb8a298d17255c3e75f87",
+            "apps/chora/kustomization.yaml": "sha256:bb6ae5956e4973f008ec16ce5758da6802a65b5fc7091a31e101af629fd0b759",
             "apps/laplace/kustomization.yaml": "sha256:fa59db59e2c63a850fdebf477b8b6d310e545f2d00e88aecef14733beb529a57",
             "apps/laplace/laplace.yaml": "sha256:d123a7cdc326c124c95642eebcf001577d0c0f02b526f790630280525fbf8ad4",
             "apps/logos/kustomization.yaml": "sha256:16db47160b90f1478c79bdff03162efc218688d69f120b6edfcd7744ce094cc2",
             "apps/logos/logos.yaml": "sha256:35327ec33bd52b7181d8463a334121d3a1f15c3dfac1e2a6920e20e289c12815",
             "apps/metron/kustomization.yaml": "sha256:1cc3bac1cb1e841e4b75191099a218baf6c3a35d05d5ee12d8f4090a14d72361",
-            "apps/metron/metron.yaml": "sha256:d3b790353da18b40fa9dd632fbd5382aab0a9cfcc8f0c1d5f4ba8a04cd887cf3",
+            "apps/metron/metron.yaml": "sha256:7324c5a9444e25ea6c8420cdb963ed15b9a7b9eb93eb6ef682aaa73e5851d948",
             "apps/modulo/kustomization.yaml": "sha256:36af39ec71299a0a5d4e0fce6e3eeb96c76cd7568fad66e039d94c9f6cf860ff",
             "apps/modulo/modulo.yaml": "sha256:5964732540e59a622acc8ed858703fd1cf164658bfc63281d718980b5ebcf980",
             "apps/morphe/kustomization.yaml": "sha256:019438bda41392faa119b2286f146e87d6dbe4aed1fd21cd4f2e4ac66528bda1",
@@ -98,9 +98,9 @@
             "apps/noesis/kustomization.yaml": "sha256:26ac6feafc809993e016d958e3c17b0e06b9f665b2cfe06d3733120730a85f29",
             "apps/noesis/noesis.yaml": "sha256:0675862a9f3a72b123b6e926513aff51bb607548cb5ebb22d4f8db6d9fd4c1a5",
             "apps/praxis/kustomization.yaml": "sha256:0acedf710ef8afaffb4039ff668efc3ac5bca891a4f967b3793e2e1b1b55a58a",
-            "apps/praxis/praxis.yaml": "sha256:284ef3834973b017769a08a57ce2ccad92b895b4fdffb0d494fb772bc4938f00",
-            "apps/techne/kustomization.yaml": "sha256:04fb4b42ddfd42e87553a0b2ca9841914caf43499ac7d8147c3b56f78fd34cd1",
-            "apps/techne/techne.yaml": "sha256:e23f1940f08422da897d66654ec3d41599b26db306dd9ae1c16709c82dd23e76",
+            "apps/praxis/praxis.yaml": "sha256:7194d6b19caafd094d4ad74b9faf826f4aa1dc9d1f7af60e69038c1ffb4a5a6b",
+            "apps/techne/kustomization.yaml": "sha256:d9a300ca14e6f2394e05581f5ced14a59403603cff1e2821e93a25136ec2c396",
+            "apps/techne/techne.yaml": "sha256:11a4df25d141677c1ea8db084f409b9b9a6bb900595c53a4f92a878e494e1861",
             "policies/cilium/chora/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
             "policies/cilium/chora/policy.yaml": "sha256:1915c60e5f0afaf02720a64a48523b025be027fcae465005fae39ce1452d2c46",
             "policies/cilium/laplace/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
@@ -131,7 +131,7 @@
       "upstream": [
         {
           "repo": "Oikos",
-          "commit": "152b62da809295f04c36752c0c931d3249953102",
+          "commit": "912dba2326a178fb130a1ea181df5e43b88be491",
           "files": {
             "apps/modulo/modulo.yaml": "sha256:5964732540e59a622acc8ed858703fd1cf164658bfc63281d718980b5ebcf980",
             "policies/opa/modulo-edge/config.yaml": "sha256:2b68d2a56512230e1a26ccff56fbf3c5fa19e40ac6bc484809b0ddf804b7877b",
