@@ -1,0 +1,46 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "logos-verify"
+version = "0.1.0"
+description = "Formal verification, declarative solver and counterexample engine"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["jsonschema>=4.23,<5", "z3-solver==5.5.0.0", "clingo==5.8.3", "pyyaml>=6,<7"]
+
+[project.optional-dependencies]
+server = ["mcp>=1.30,<2", "uvicorn>=0.30"]
+dev = ["mcp>=1.30,<2", "uvicorn>=0.30", "pytest>=8", "pytest-xdist>=3", "ruff", "mypy>=1.13", "types-jsonschema", "types-PyYAML"]
+
+[project.scripts]
+logos = "logos.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/logos"]
+[tool.hatch.build.targets.wheel.force-include]
+"schemas" = "logos/_data/schemas"
+"toolchain.lock.json" = "logos/_data/toolchain.lock.json"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-n 6 --dist worksteal -q"  # each may start a JVM or Lean
+markers = ["integration: needs a checkout of another repository", "tool(*names): needs these solvers"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "S", "SIM"]
+ignore = ["S105", "S603", "S607", "S101", "E501"]
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S"]
+
+[tool.mypy]
+strict = true
+files = ["src"]
+[[tool.mypy.overrides]]
+module = ["clingo.*", "z3.*"]
+ignore_missing_imports = true
+follow_imports = "skip"

@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KrasForge/Logos/schemas/logos.counterexample-v1.json",
+  "title": "logos.counterexample-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "model",
+    "property",
+    "kind",
+    "steps",
+    "digest"
+  ],
+  "properties": {
+    "contract": {
+      "const": "logos.counterexample-v1"
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "property": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "kind": {
+      "enum": [
+        "invariant",
+        "deadlock",
+        "liveness",
+        "unreachable",
+        "witness",
+        "relation"
+      ]
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "minimal": {
+      "type": "boolean",
+      "description": "no shorter run violates the property"
+    },
+    "loop_to": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "description": "liveness: the last state goes back to this step"
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "action",
+          "state"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null for the initial state"
+          },
+          "state": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

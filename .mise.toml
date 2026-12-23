@@ -1,0 +1,34 @@
+# The solvers. toolchain.lock.json holds the versions and digests of the downloaded ones; `mise run setup` installs
+# them where only Logos looks. tests/test_toolchain.py keeps the two files in step.
+[tools]
+python = "3.12"
+uv = "0.11.30"
+java = "temurin-21"
+
+[env]
+LOGOS_TLC_VERSION = "1.7.4"
+LOGOS_APALACHE_VERSION = "0.63.0"
+LOGOS_LEAN_VERSION = "4.37.1"
+LOGOS_SOUFFLE_VERSION = "2.5"
+LOGOS_OPA_VERSION = "1.23.3"
+LOGOS_Z3_VERSION = "5.5.0"
+LOGOS_CLINGO_VERSION = "5.8.3"
+
+[tasks.setup]
+description = "Python packages and solvers"
+run = ["uv sync --all-extras", "uv run logos toolchain install"]
+
+[tasks.lint]
+run = ["uv run ruff check .", "uv run mypy"]
+
+[tasks.test]
+description = "Everything that needs no other repository"
+run = "uv run pytest"
+
+[tasks.sabotage]
+description = "Every model, and every way it is known to break"
+run = "uv run pytest tests/sabotage"
+
+[tasks.check]
+description = "What has to pass before a change is accepted"
+depends = ["lint", "test"]
