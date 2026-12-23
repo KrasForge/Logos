@@ -5,7 +5,7 @@ description: "What Logos is, how to install and run it, what its exit codes mean
 tags: ["quickstart", "cli", "setup"]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-23T21:24:33.435Z
+    at: 2026-12-23T21:44:11.556Z
 sources:
   - id: openwiki-source-9c06bd9d7d25770709e07c7c
     resource: repo://.mise.toml
@@ -17,7 +17,7 @@ sources:
     resource: repo://src/logos/receipt.py
   - id: openwiki-source-d586d35020c0a875a62a8f8a
     resource: repo://src/logos/runners/tlavalue.py
-generated: { by: "claude-code", at: "2026-12-23T21:24:33.435Z" }
+generated: { by: "claude-code", at: "2026-12-23T21:44:11.556Z" }
 ---
 
 # Logos quickstart
@@ -51,11 +51,9 @@ Python 3.11 is the oldest version that works. `logos toolchain status` lists wha
 
 `--json` prints the whole result, and `--receipts DIRECTORY` also writes the receipts of a check to files.
 
-Two things are easy to miss:
-
-- `logos check` sends a `logos.model-v1` document to TLC by default. TLC takes only invariants; for `reachable` and
-  `can_reach` properties use `--backend logos`.
-- `--memory-mb` counts only together with `--timeout`. Without `--timeout`, each runner uses its own default limits.
+TLC checks `.tla` files, and Logos' own checker checks `logos.model-v1` documents. `--backend` chooses another one; TLC
+and Apalache take only the invariants of such a document. `--timeout` and `--memory-mb` replace the limits of the
+engine, each on its own.
 
 ## Exit codes
 

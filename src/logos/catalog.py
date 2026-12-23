@@ -12,7 +12,7 @@ from typing import Any
 from . import drift, receipt, toolchain
 from .contracts import BINDING, DATALOG, MODEL, OPT, RECEIPT, LogosError, data, file_digest, load, validate
 from .runners import datalog, lean, optimize, smt, statemachine, tla
-from .runners.process import Limits
+from .runners.process import LONG, USUAL, Limits
 
 
 def root() -> Path:
@@ -24,26 +24,33 @@ def bindings(base: Path | None = None) -> dict[str, Any]:
     return load((base or root()) / "models/bindings.json", BINDING)
 
 
-def check_file(path: Path, *, limits: Limits | None = None, backend: str = "tlc", length: int = 10, cfg: Path | None = None,
-               upstream: Mapping[str, Path] | None = None) -> dict[str, Any]:
-    """Run whatever fits the file."""
+def _given(limits: Limits | None, memory_mb: int | None, seconds: float) -> dict[str, Limits]:
+    """``memory_mb`` alone changes only the memory: the time stays what this kind of check usually gets."""
+    if limits is None and memory_mb is not None:
+        limits = Limits(seconds, memory_mb)
+    return {} if limits is None else {"limits": limits}
+
+
+def check_file(path: Path, *, limits: Limits | None = None, memory_mb: int | None = None, backend: str | None = None, length: int = 10,
+               cfg: Path | None = None, upstream: Mapping[str, Path] | None = None) -> dict[str, Any]:
+    """Run whatever fits the file. Without a ``backend``, TLC checks TLA+ and Logos itself a logos.model-v1."""
     if not path.is_file():
         raise LogosError("INVALID_DOCUMENT", f"there is no file {path}")
-    given = {} if limits is None else {"limits": limits}
+    usual, long = _given(limits, memory_mb, USUAL), _given(limits, memory_mb, LONG)
     if path.suffix == ".tla":
-        return tla.run_apalache(path, cfg, length=length, **given) if backend == "apalache" else tla.run_tlc(path, cfg, **given)
+        return tla.run_apalache(path, cfg, length=length, **long) if backend == "apalache" else tla.run_tlc(path, cfg, **usual)
     if path.suffix == ".lean":
-        return lean.run_file(path, **given)
+        return lean.run_file(path, **long)
     if path.suffix == ".smt2":
-        return smt.run_file(path, **given)
+        return smt.run_file(path, **usual)
     if path.suffix == ".py":
         name = _upstream(path)
         if name not in (upstream or {}):
             raise LogosError("UPSTREAM_UNAVAILABLE", f"{path.name} reads files of {name}: give --upstream {name}=DIRECTORY")
-        return smt.run_model(path, (upstream or {})[name], **given)
+        return smt.run_model(path, (upstream or {})[name], **long)
     if path.suffix == ".json":
         try:
-            return check_document(json.loads(path.read_text(encoding="utf-8")), backend=backend, length=length, limits=limits)
+            return check_document(json.loads(path.read_text(encoding="utf-8")), backend=backend or "logos", length=length, limits=limits, memory_mb=memory_mb)
         except ValueError as error:
             raise LogosError("INVALID_DOCUMENT", f"{path}: {error}") from error
     raise LogosError("INVALID_DOCUMENT", f"no solver for {path.name}")
@@ -56,9 +63,10 @@ def _upstream(path: Path) -> str:
     raise LogosError("INVALID_DOCUMENT", f"{path.name} does not name its UPSTREAM")
 
 
-def check_document(document: Any, *, backend: str = "logos", length: int = 10, limits: Limits | None = None) -> dict[str, Any]:
+def check_document(document: Any, *, backend: str = "logos", length: int = 10, limits: Limits | None = None,
+                   memory_mb: int | None = None) -> dict[str, Any]:
     contract = document.get("contract") if isinstance(document, dict) else None
-    given = {} if limits is None else {"limits": limits}
+    given = _given(limits, memory_mb, USUAL)
     if contract == MODEL:
         return tla.run_lowered(document, backend, length=length, **given) if backend in ("tlc", "apalache") else statemachine.run(document)
     if contract == DATALOG:

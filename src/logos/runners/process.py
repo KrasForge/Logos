@@ -20,11 +20,13 @@ from ..contracts import LogosError, data
 KEPT = ("PATH", "HOME", "LANG", "LC_ALL", "JAVA_HOME", "TMPDIR")
 MEGABYTE = 1 << 20
 LONGEST_OUTPUT = 64 * MEGABYTE
+#: Seconds: what most checks get, and what Lean, Apalache and the models in Python get.
+USUAL, LONG = 60, 300
 
 
 @dataclass(frozen=True)
 class Limits:
-    seconds: float = 60
+    seconds: float = USUAL
     memory_mb: int = 4096
 
 

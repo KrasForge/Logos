@@ -5,7 +5,7 @@ description: "How a check travels from the command line or the MCP server throug
 tags: ["architecture", "catalog", "runners"]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-23T21:24:33.435Z
+    at: 2026-12-23T21:44:11.556Z
 sources:
   - id: openwiki-source-ba91634c7bb692f7c3239c9f
     resource: repo://src/logos/catalog.py

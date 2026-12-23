@@ -90,7 +90,7 @@ def run_file(path: Path, limits: Limits = Limits()) -> dict[str, Any]:  # noqa: 
     return run(path.stem, path.read_text(encoding="utf-8"), limits, {path.name: file_digest(path)})
 
 
-def run_model(path: Path, root: Path, limits: Limits = Limits(seconds=300)) -> dict[str, Any]:  # noqa: B008
+def run_model(path: Path, root: Path, limits: Limits = Limits(process.LONG)) -> dict[str, Any]:  # noqa: B008
     """Prove a model in Python against a checkout. Only for models of this repository: they are programs."""
     path, root = path.resolve(), root.resolve()
     files = {path.name: file_digest(path)}

@@ -5,13 +5,13 @@ description: "Pinned solvers and their digests, where they are installed, and ho
 tags: ["toolchain", "sandbox", "bubblewrap", "solvers"]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-23T21:24:33.435Z
+    at: 2026-12-23T21:44:11.556Z
 sources:
   - id: openwiki-source-0b42ca46e5e4ba388b80367e
     resource: repo://src/logos/runners/process.py
   - id: openwiki-source-2d2bff70e58c9b840ade4fe3
     resource: repo://src/logos/toolchain.py
-generated: { by: "claude-code", at: "2026-12-23T21:24:33.435Z" }
+generated: { by: "claude-code", at: "2026-12-23T21:44:11.556Z" }
 ---
 
 # Toolchain and sandbox
@@ -48,7 +48,8 @@ input.
 
 ## Limits
 
-The usual limits are 60 seconds and 4096 MiB; Lean, Apalache and Python models get 300 seconds. When the time is up, the
+The usual limits are 60 seconds and 4096 MiB; Lean, Apalache and Python models get 300 seconds. `--timeout` and
+`--memory-mb` change one without the other. When the time is up, the
 whole process group is killed and the result is `TIMEOUT`. Memory is limited by address space, except for the JVM and
 Lean, which reserve more than they use and get a limit of their own. A solver writes files of at most 4 GiB, and Logos
 reads at most 64 MiB of each output stream.

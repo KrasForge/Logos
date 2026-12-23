@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:4ce7a738cd9bbdf8bbcb0a5c8b2466003d4a37e0d3bce2c0e3115b24cb43c28d",
+  "pageVersion": "sha256:26ecda58b124de0c5ea253065014e07dce6d2f9bf883f968fa1cba7e7a53a5df",
   "claims": [
     {
       "id": "claim_d78e8e384fc644c7bbd30b48f5126a00",
@@ -69,10 +69,24 @@
           "version": "repo-lines-v1:sha256:9b35b36e20910777785380fbc69cfd592f0a292481a860b7e32b5f78479dfb7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjQyNmY4MTIwNTFlNDBiMGI1YTEwNGM4NTExN2Q1NWM5ZjZmM2E1YTliY2VhMGNmMTdiMTEwYTAxNTg0ZmNjMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjQyOTllYzkwYzM4N2I3ZTMzYjA2YjliZGU2NTg0NjI0MzEwMjJlOWFmNmQ2Zjc1ZWEzMWY5N2JjZjhhMDgxMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2E5NjA3ZTQ3YWRmZTE4NTM2M2Y4ODkxYjE4Mjg4NTk5ZGE2YTNiNjQwOWM3MDllYzRmN2VkYWRkNTkwZTdmZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzlhM2I3ZTkyY2M1MzlmOGQ5NzExMzhlMmE0YTA2YWNmMDY4MWVjM2VlMWM2N2MwMzMzODBhNzZhYmFjYWNiMSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_3e73f50c989f44fc95de3089683e2187",
+      "statement": "logos check uses Logos' own checker for a logos.model-v1 unless --backend names TLC or Apalache.",
+      "evidence": [
+        {
+          "resource": "repo://src/logos/catalog.py#L53-L53",
+          "version": "repo-lines-v1:sha256:3780c2b4e4ee7eb55dff99bd926e0d0f9ab5071c5ae8ef1c081b05f062081e07:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc4MGMyYjRlNGVlN2ViNTVkZmY5OWJkOTI2ZTBkMGY5YWI1MDcxYzVhZThlZjFjMDgxYjA1ZjA2MjA4MWUwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc4MGMyYjRlNGVlN2ViNTVkZmY5OWJkOTI2ZTBkMGY5YWI1MDcxYzVhZThlZjFjMDgxYjA1ZjA2MjA4MWUwNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTNhZTQ2NjVhMzM1ODVkZGQ3Zjc1YmZiNjEzMzM4NTkzMjM2ZmJiN2I1OWI2MGEyY2I1MmM4OTZmMzE3OGY4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTBmOGFhMDQ3M2Q4ZTk0ZDZlYjMwNTY2YjMwODU1NjI1ZDM3Mzk5MDExOTIwOTFmMWY0NjJmNzdjOWNkMWIzNyJ9"
+        },
+        {
+          "resource": "repo://src/logos/catalog.py#L70-L71",
+          "version": "repo-lines-v1:sha256:7ce1114081796c741fbe04cbbe6315441cd517bb05e3b9e60712be873b0331c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTc1Y2I5ZmE1ZDAwOTQ2MzBlZThiNjkzNTI4ODlhNWE4YzZkZDU4ZWQ4NTBhMDE5YjQyMzM1MmU1ZDVlZGViYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgxZDAwZmZlZGIwODliNGFjODgxYTM0OWI3ZWI2YWQ0NjNhZWE1YWI2ZGUwNzY5ZmM2N2U0YWU1Zjc5NzBlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmRmMzExMmU2NWQ0Y2RkZmI5YjdjNjJiZTBhMzlhMDdjOTk2MTcyMGY1MGNmOGJhMWVjNjc4N2FlNmEzNzc4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDgxNTI1YTNlOTk3NzJkYTliYzEzMzlkM2JkZDEzOTY1NjMyZGJhMGY5OWY3NmFhZWRlMTZkMjlkNzBmNmU2OCJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-23T21:24:33.435Z"
+    "at": "2026-12-23T21:44:11.556Z"
   }
 }

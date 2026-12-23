@@ -55,8 +55,14 @@ def _finish(receipts: list[dict[str, Any]], options: argparse.Namespace) -> int:
     return EXIT[REFUTED] if REFUTED in statuses else EXIT_UNKNOWN if UNKNOWN in statuses or not receipts else 0
 
 
+def _limits(options: argparse.Namespace) -> dict[str, Any]:
+    if options.timeout is None:
+        return {"memory_mb": options.memory_mb}
+    return {"limits": Limits(options.timeout, options.memory_mb or Limits.memory_mb)}
+
+
 def check(options: argparse.Namespace) -> int:
-    limits = None if options.timeout is None else Limits(options.timeout, options.memory_mb)
+    limits = _limits(options)
     upstream = _upstreams(options.upstream)
     paths = list(options.files)
     if options.all:
@@ -65,11 +71,11 @@ def check(options: argparse.Namespace) -> int:
     if not paths:
         raise LogosError("INVALID_DOCUMENT", "name a file, or use --all")
     with ThreadPoolExecutor(max_workers=options.jobs) as pool:  # a solver takes a core and up to a few GB
-        return _finish(list(pool.map(lambda p: catalog.check_file(p, limits=limits, backend=options.backend, length=options.length, cfg=options.cfg, upstream=upstream), paths)), options)
+        return _finish(list(pool.map(lambda p: catalog.check_file(p, backend=options.backend, length=options.length, cfg=options.cfg, upstream=upstream, **limits), paths)), options)
 
 
 def document(options: argparse.Namespace) -> int:
-    return _finish([catalog.check_document(load(options.file, options.contract), limits=None if options.timeout is None else Limits(options.timeout, options.memory_mb))], options)
+    return _finish([catalog.check_document(load(options.file, options.contract), **_limits(options))], options)
 
 
 def check_drift(options: argparse.Namespace) -> int:
@@ -133,15 +139,15 @@ def parser() -> argparse.ArgumentParser:
         command.set_defaults(run=run)
         command.add_argument("--json", action="store_true", help="print the whole result")
         if solver:
-            command.add_argument("--timeout", type=float, help="seconds")
-            command.add_argument("--memory-mb", type=int, default=4096)
+            command.add_argument("--timeout", type=float, help="seconds; the default depends on the engine")
+            command.add_argument("--memory-mb", type=int, help="for each solver process; the default is 4096")
             command.add_argument("--receipts", type=Path, metavar="DIRECTORY", help="also write the receipts there")
         return command
 
     c = add("check", check, "check specifications, proofs, models and policies", solver=True)
     c.add_argument("files", nargs="*", type=Path, help=".tla, .lean, .smt2, a JSON contract, or a model in models/*.py")
     c.add_argument("--all", action="store_true", help="every proof in models/bindings.json")
-    c.add_argument("--backend", choices=["logos", "tlc", "apalache"], default="tlc", help="for .tla and logos.model-v1")
+    c.add_argument("--backend", choices=["logos", "tlc", "apalache"], help="the default is tlc for .tla and logos for logos.model-v1")
     c.add_argument("--length", type=int, default=10, help="Apalache: longest run")
     c.add_argument("--cfg", type=Path)
     c.add_argument("--upstream", action="append", default=[], metavar="NAME=DIRECTORY")

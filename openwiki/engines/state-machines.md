@@ -5,23 +5,25 @@ description: "The three checkers for state machines, what each can say, how thei
 tags: ["tla", "tlc", "apalache", "model-checking"]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-23T21:24:33.435Z
+    at: 2026-12-23T21:44:11.556Z
 sources:
+  - id: openwiki-source-ba91634c7bb692f7c3239c9f
+    resource: repo://src/logos/catalog.py
   - id: openwiki-source-b45029e264cf7441a4536b1b
     resource: repo://src/logos/runners/statemachine.py
   - id: openwiki-source-457a35d5f7a558e649eee4e5
     resource: repo://src/logos/runners/tla.py
   - id: openwiki-source-d586d35020c0a875a62a8f8a
     resource: repo://src/logos/runners/tlavalue.py
-generated: { by: "claude-code", at: "2026-12-23T21:24:33.435Z" }
+generated: { by: "claude-code", at: "2026-12-23T21:44:11.556Z" }
 ---
 
 # State machines: Logos, TLC and Apalache
 
 | Checker | Input | Looks at | Answers |
 | --- | --- | --- | --- |
-| Logos' own (`--backend logos`) | `logos.model-v1` | every reachable state, breadth first | invariants, `reachable`, `can_reach`, deadlock |
-| TLC (`tlc`) | TLA+, or a lowered model | every state of a finite instance | invariants, temporal properties, deadlock |
+| Logos' own (`logos`), the default for a model | `logos.model-v1` | every reachable state, breadth first | invariants, `reachable`, `can_reach`, deadlock |
+| TLC (`tlc`), the default for `.tla` | TLA+, or a lowered model | every state of a finite instance | invariants, temporal properties, deadlock |
 | Apalache (`apalache`) | TLA+, or a lowered model | every run up to `--length`, symbolically | invariants, deadlock |
 
 ## Logos' own checker

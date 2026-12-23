@@ -58,11 +58,11 @@ def _ordered(modules: dict[str, str]) -> list[str]:
     return done
 
 
-def run_file(path: Path, limits: Limits = Limits(seconds=300)) -> dict[str, Any]:  # noqa: B008
+def run_file(path: Path, limits: Limits = Limits(process.LONG)) -> dict[str, Any]:  # noqa: B008
     return run(path.stem, gather(path), limits)
 
 
-def run(main: str, modules: dict[str, str], limits: Limits = Limits(seconds=300), *, foreign: bool = False) -> dict[str, Any]:  # noqa: B008
+def run(main: str, modules: dict[str, str], limits: Limits = Limits(process.LONG), *, foreign: bool = False) -> dict[str, Any]:  # noqa: B008
     """``foreign``: the text comes from a client. Lean runs what it reads, so this needs the real sandbox."""
     files = {name.replace(".", "/") + ".lean": digest(text.encode()) for name, text in sorted(modules.items())}
     backend = Backend("lean", toolchain.lock()["lean"]["version"], toolchain.entry_digest("lean") if toolchain.available("lean") else None, process.sandbox())

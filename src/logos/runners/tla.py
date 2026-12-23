@@ -133,7 +133,7 @@ def _steps(text: str) -> tuple[list[tuple[str | None, dict[str, Any]]], int | No
     return steps, loop
 
 
-def run_apalache(spec: Path, cfg: Path | None = None, *, length: int = 10, limits: Limits = Limits(seconds=300)) -> dict[str, Any]:  # noqa: B008
+def run_apalache(spec: Path, cfg: Path | None = None, *, length: int = 10, limits: Limits = Limits(process.LONG)) -> dict[str, Any]:  # noqa: B008
     cfg, files, subject = _prepare(spec, cfg)
     return issue(subject, _backend("apalache"), lambda: _apalache(spec, cfg, files, length, limits))
 

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:0b9b522d6012fae2edb64b70fe4e9ac6a03ecdce49b8477a3f887f48b9c796f8",
+  "pageVersion": "sha256:6e5b5e78957e5dfb2d7b0e7f0ac53fe5178108a88473c5a70f160c30c7eff445",
   "claims": [
     {
       "id": "claim_05df9d3307574cb4a669ba7ebafd8dfa",
@@ -31,7 +31,7 @@
       "statement": "With Bubblewrap a solver runs without network and sees only listed paths and its working directory.",
       "evidence": [
         {
-          "resource": "repo://src/logos/runners/process.py#L47-L62",
+          "resource": "repo://src/logos/runners/process.py#L49-L64",
           "version": "repo-lines-v1:sha256:8b897f62085c42fa99edee05d00dac5b3b1715271414a2be964cf98c52c1acef:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNDVkNzhhNmM5M2JmYjE0NDE4NDJiZjhlZTQxZmYyZWU3YTNlN2M2YjMyNWU1Zjg0MGMxNTY4YTJlOTViOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyZDgxNmViNDE5ODU5MzZlZjQ5ZmY0ODA3OGM2YWU1ZDM4ZDIyYTllYjg4M2RlM2E3ZjYzYzk5N2I4OGRjMGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY1YmZjYThmNDg1MzYwZjI1M2YzNjcyODA4NjZhMmNmMjdiNjhiYmQzMGE4ZDg2YTI3NWIzNDNkYjk0MDJmNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJhZjQxYjk0ZTA0ZDQ1YmVlY2UyZDdjMGY5ZGUzNTkwYjc0ZGRmZDBkMThkMzVhNTRkODlmOGQxMWFiYjRhMzYifQ"
         }
       ]
@@ -41,7 +41,7 @@
       "statement": "Without a working Bubblewrap, or with LOGOS_SANDBOX=rlimit, only resource limits apply.",
       "evidence": [
         {
-          "resource": "repo://src/logos/runners/process.py#L38-L44",
+          "resource": "repo://src/logos/runners/process.py#L40-L46",
           "version": "repo-lines-v1:sha256:d4239e751efb4669fbc1897d7fddb973b758e5b2fd3ef13f519280f11a3dcfdd:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNlZGZhMjdlMDE0YTYzZTA1OTY4MWE5ZjQxYmMxODUxMGExMjNkYzQxYTVlNDhhZDBlMmU2ZDE3YWJiM2ViMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWJkODE5OTdjMjNiNTdlM2U1ZDkwNmU1NjRhNzI3OTQxMzBmZDE5MThjYWNhZGFlYmQ4NTQ0Y2NhMDdhY2JhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTk3NzU0N2YyNWY5YzY2OWE3Y2MwNTgxZjcwNWIzNWEwOTM4YjU3ZjZiOTljMGJjMTY2YzZjOTNhNDlmM2JmYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjYwOGZlZmQzNTg4NWQ5YWUxNGU1NTg2NWI0OWJlNWQ1ODM3Mzk1YTM3ZDcyMDUzOGJhZjhmM2NmYmIyYmViYyJ9"
         }
       ]
@@ -51,7 +51,7 @@
       "statement": "On a timeout the solver's whole process group is killed and the check ends with TIMEOUT.",
       "evidence": [
         {
-          "resource": "repo://src/logos/runners/process.py#L82-L91",
+          "resource": "repo://src/logos/runners/process.py#L84-L93",
           "version": "repo-lines-v1:sha256:bac8e726884e14426c130dbaf5d61a8095b25eff80fc1a1c3f2fac6a0052073b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgxNDk0ZWM5MmFkYmYzZjBjNjUzNTZiYjgzYjNjMGE4NzNmN2NiYmU2NTY4MzYxYjM4OTA3ODg1MDU0ZjRiMzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlN2MwMTQwODFjZDI5YzViMjc2YjU1MDI4NGRlZTVjODExZTQyYjc3ZjQxMjQxNjYxZjg1YjAwYWNiOTY3ZGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3NzY4Y2Q4MzBmZjQwYWYyMTYzODY3ZmNmYTExZGZkYzRmNDcyMzI0ZTY5N2I2MzI4YzgyNzg1ZDc5NWFhNTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyMjU5ODM3MzdkZjBlMWIzNGMyYWE1MDA0NDA5NDM2NzI4OWUwMjlmZmY5ZTBhMGViYTBkNDYzN2MzNmJmZmQifQ"
         }
       ]
@@ -65,7 +65,7 @@
           "version": "repo-lines-v1:sha256:44bdc7f392c12dee24b3b68548741c2abf0766457952f1b924488d83f7b457c2:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRiZGM3ZjM5MmMxMmRlZTI0YjNiNjg1NDg3NDFjMmFiZjA3NjY0NTc5NTJmMWI5MjQ0ODhkODNmN2I0NTdjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDRiZGM3ZjM5MmMxMmRlZTI0YjNiNjg1NDg3NDFjMmFiZjA3NjY0NTc5NTJmMWI5MjQ0ODhkODNmN2I0NTdjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNjNTA0MTgxNzBiMjFlMzdjNzMwMjk2ZjdkNWQ0NWFiZmJlNWVlY2FiMzg0MDMxNTRlMzJhZGJkZDg5NzRlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDE0Y2Q0ODM2NzU5MWE2YTBjN2QwNzc2NWE4Njc4NmYyZjA0MjI1ZmJiOGM2MGFjZmVmMTJlNjUzZDgxNmI4ZSJ9"
         },
         {
-          "resource": "repo://src/logos/runners/process.py#L73-L73",
+          "resource": "repo://src/logos/runners/process.py#L75-L75",
           "version": "repo-lines-v1:sha256:962b18d7f66b794e5cb59a6df7cf76d7bf9da809222b2baf8ec5d34646710163:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTYyYjE4ZDdmNjZiNzk0ZTVjYjU5YTZkZjdjZjc2ZDdiZjlkYTgwOTIyMmIyYmFmOGVjNWQzNDY0NjcxMDE2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTYyYjE4ZDdmNjZiNzk0ZTVjYjU5YTZkZjdjZjc2ZDdiZjlkYTgwOTIyMmIyYmFmOGVjNWQzNDY0NjcxMDE2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGE1ZTM1YzZlODkzMzA2YjJjZWNjMDhiNjVkMDVjNWYzYzFjMjdhNDM0MGM3ZTg2MjhkNThlYzc2Mjk3Y2Q3NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTVkZjJiMGVmZjc3YzI3ZjI4Mjc4MDA2ZmY3NjRmNzkxZmQ4YmRmMGVkNTEzZjQ0ZGQyMDU0MTZjZTIwN2FiOCJ9"
         }
       ]
@@ -73,6 +73,6 @@
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-23T21:24:33.435Z"
+    "at": "2026-12-23T21:44:11.556Z"
   }
 }

@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2d3bd8ebe8924b2a5924725963a6d0dfed534a35aaa9e5db4c1a8053e29e47bf",
+  "pageVersion": "sha256:28f1b626ff5e391c3acaa7077a9852aa5ee6742f61943c3e31a8ab51676778a4",
   "claims": [
     {
       "id": "claim_0fb57db2a4c341269323d95d29db622c",
       "statement": "catalog.check_file selects the engine by file suffix, and a Python model must name its upstream repository, for which a checkout has to be supplied.",
       "evidence": [
         {
-          "resource": "repo://src/logos/catalog.py#L33-L49",
-          "version": "repo-lines-v1:sha256:ce797151623c77d847e853df20e227c6510e84c3a95a45b7f8923b9b1ac7473f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxNzYxMWJmMDBlNzQzMjlhMTI2NWM4NjVhOWM2NTJhM2NlZGRjZDQyNTJhY2QyMGUyMTgyN2E2MDdjYTg0OGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjM2NhNDc1MjVhZjhmYzEwMTc5MWVhODM4YTQ5NDQxMzFhYzM5OThjZDM0Mzg4MmNmZjJhNzA5MjQ0YjJjMWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNDk3MmJlNDhkOTk2YmM4NjJmOWRkM2Y1YWMyMGJjNjg1ZDM1YWFmNTg3NGIxNTJiMWQyNDM3ZGQwYzBiNGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4NzllMDBmYmQzYjNmOGQ0N2VkZGMzYWRmYjE0NWE0ZjA5OTcxZTEwYjk3NjllNWRhOGE2MWVhZWFlZGZkNGEifQ"
+          "resource": "repo://src/logos/catalog.py#L34-L56",
+          "version": "repo-lines-v1:sha256:0f85f2e3ce5b88596191e9447999f271333fae8ebe023da30d7a9d5d9673fffc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyZmI1ZmUxYTU5YjZmMDFmZTVhODI2YTVkNjJhOTU2NzY3NTYxNzJjZWE4Y2QyNTAzZTMxNDk3NzhiZTFiODQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjM2NhNDc1MjVhZjhmYzEwMTc5MWVhODM4YTQ5NDQxMzFhYzM5OThjZDM0Mzg4MmNmZjJhNzA5MjQ0YjJjMWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlMmUyZTBkODRlY2QzZDQxMTY0Nzk3MTc1NGMzYWQ5NDY4OTNkOTA5N2Y1ZTk3NDlmOTI5MWJjMWRmMzBiYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4NzllMDBmYmQzYjNmOGQ0N2VkZGMzYWRmYjE0NWE0ZjA5OTcxZTEwYjk3NjllNWRhOGE2MWVhZWFlZGZkNGEifQ"
         },
         {
-          "resource": "repo://src/logos/catalog.py#L52-L56",
-          "version": "repo-lines-v1:sha256:fc572fc63a28877d11376c1e4cb07a8747b9f0658bc1f243d9e1a7f1d047f06a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2UxMDk4NWI0MWRlZTBkOWE4YWQxZmQ2MjY1MmQ2OGIzYmQ5NjNlZGZiZmQwMDJlMzQzOTE4MGZiNGZiMzI1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY4NzhlNzdmNjBjNzhlOGFiZDE5Y2I0ZWZmYzhlN2EyNzA2MzFjZjY4YmZhOThkMWJiNTNhYzBlYWU0ZjRjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjE2Y2NlNGViMzNlZjZlYTQwNGM4MjhmOGMxNGZhZGFkY2RkODFmY2JiZGRkMTFkNjdlYjIyZDkxYThlZTFhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTk4ZjJiOTU2MzE2NmJjODY5OTE5NzQ0MTc3OTM4MmFhN2UzMWZjYTU3NWNjMjc2ODc4YjFiNjRhZWIwY2Y3MiJ9"
+          "resource": "repo://src/logos/catalog.py#L59-L63",
+          "version": "repo-lines-v1:sha256:fc572fc63a28877d11376c1e4cb07a8747b9f0658bc1f243d9e1a7f1d047f06a:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2UxMDk4NWI0MWRlZTBkOWE4YWQxZmQ2MjY1MmQ2OGIzYmQ5NjNlZGZiZmQwMDJlMzQzOTE4MGZiNGZiMzI1OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjY4NzhlNzdmNjBjNzhlOGFiZDE5Y2I0ZWZmYzhlN2EyNzA2MzFjZjY4YmZhOThkMWJiNTNhYzBlYWU0ZjRjNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjE2Y2NlNGViMzNlZjZlYTQwNGM4MjhmOGMxNGZhZGFkY2RkODFmY2JiZGRkMTFkNjdlYjIyZDkxYThlZTFhYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGVlZmM0ZGEyYThkODAzNzhkMDMxNGYzOGFmOWQ3YWQyODczZTE2NTYyNzc0Yzg0MDI1NTY4YmE2MzI4N2JkNyJ9"
         }
       ]
     },
@@ -31,7 +31,7 @@
       "statement": "The catalog caches a receipt under the proof's name and the digests of its files, and does not keep receipts that ended with TIMEOUT or TOOL_UNAVAILABLE.",
       "evidence": [
         {
-          "resource": "repo://src/logos/catalog.py#L92-L104",
+          "resource": "repo://src/logos/catalog.py#L100-L112",
           "version": "repo-lines-v1:sha256:080b679ef4bcda46fc83da0ec42c25acb5831c25d152d79369c37fb083e6dc8e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkY2U3ZDM5OTJiZWY5NzQwZTgzYmUwOWNjODNlOWJkMWFjNWI3MTVjMWZlMDI1ZGJlOGQ1NzIxYjU1NjllZjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjNTA3NmIxMzhkOTg0MjEyNjdmZGFlNWY3NWM5MDRlMjY5ODAzMTM0MWQ4MWFjMmFjMDQ5OGZiZjRiMTU0OGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM3NTY5ZjZiM2Q3YWIxN2I1ZDZjN2UyNDIwNTI0MjE0YzM1OGM5ZjJjNTFlYzNmMDYzYTlkYmI0MTc2NDZjMjAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY4ZWVhYjRmZmUwZWVkNTdiNDVmOTYwMTM5ZTViNGQxYmU1MTIxOWJlZDM2N2MwYmQxZjgxMjU2ZDNlODc2MDYifQ"
         }
       ]
@@ -41,7 +41,7 @@
       "statement": "A result is promotable only if the proofs were run and every one is FRESH with a passing status.",
       "evidence": [
         {
-          "resource": "repo://src/logos/catalog.py#L126-L127",
+          "resource": "repo://src/logos/catalog.py#L134-L135",
           "version": "repo-lines-v1:sha256:df93c8c35893011891b31c21e20c5a5a4aed5e98d25c04e3cb6b20e33f12fde2:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmRiZDBkYmJlNDYzZTdhMDNkY2RkMDkzZjYyODUwY2JhOWRmY2UwOTlhZmYzOGU5MGYyMDNhNmNhMmU3ZjIzOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwNjAzN2NjMjNmY2ZkNWQxNjU4OWZkNjViYzEwMTA2N2JlMTZlMGY3ZDYyMmE3N2I3YjljYjZiZmU4YTQ3NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmNlMmUzZDljNjAxYmY4ZDUyNWJiNmExYTdkZDQ2ZGVmYWI5ZGZhYmNlOTRmNGQxMGE5ZjA5MjNjZGZiZDFlYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjU1ODA0ZWFiOWQ4Y2RhZDVjMmEwNmQ1NDk4YjRmY2I5OTdkMjlhYTE2NDI5YjdkOTk0ODM0MDQyMDQ5NTg2MSJ9"
         }
       ]
@@ -51,7 +51,7 @@
       "statement": "Stored receipts are loaded only when their content matches their receipt id and they belong to a known proof.",
       "evidence": [
         {
-          "resource": "repo://src/logos/catalog.py#L81-L84",
+          "resource": "repo://src/logos/catalog.py#L89-L92",
           "version": "repo-lines-v1:sha256:92d13f7ba2b271ed5c0101f1387f1b3b6d89631ba72253271eac576a07c20d3c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGMxMjg2OTAwMWYyYjhhM2YyNzJmMzdlNTA2MjcxNTUwMjBjNzQzYThkZjhkNzVjYWRjNjc5Y2Q5ZmRjZjdjOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWQ3OTdkMWNhNWQ0MDE5ZjI5YTg5OTBjNjA2NzVlNmU3YWJhMzljZTAxYjUzZmIyMjliMzc5OTQ2OWE4YjgyOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGY4MWExZmFhY2FjNmIyNGM0YjMwYmY0M2QyMGE5NjQ5ZDhmMTY5ZjUyN2ZiMzIyZjA1NjdkYmNlYjk5YzQ1OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWRjYjk4YTkzZWE0NjNkODIyZjdjZjgxMjc0MTJkOTk4NmQ4NGY2NzdhNzUwMTE5N2Q1YjUzZTY4M2E2NmQ4YyJ9"
         }
       ]
@@ -59,6 +59,6 @@
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-23T21:24:33.435Z"
+    "at": "2026-12-23T21:44:11.556Z"
   }
 }
