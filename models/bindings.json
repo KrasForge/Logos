@@ -58,16 +58,17 @@
     {
       "id": "SuperblockRecovery",
       "proof": {
-        "models/laplace/SuperblockRecovery.tla": "sha256:e8bd7eda270b458c3600e15068db56607dd435dc5756940e8d70e8b9f5e0018b",
-        "models/laplace/SuperblockRecovery.cfg": "sha256:6ec326eb26d1ebd4c5730c4ed928cfa75eb57cf15af1c6b3cd983b05bd8bfe16"
+        "models/laplace/SuperblockRecovery.tla": "sha256:32fc0b926245f4282400d4be64f1020755649aeb817393e41e8e96b008f7803e",
+        "models/laplace/SuperblockRecovery.cfg": "sha256:0b62e37c37c1be886fe669d8fc635236747d566c64e29deede186056abbefb8b"
       },
       "upstream": [
         {
           "repo": "Laplace",
-          "commit": "99f072ecafd72a50738eb1b560c7cbf65a0551ee",
+          "commit": "be1be382065f17f809aad4f43a13b9b4a13dd1ca",
           "files": {
-            "kernel/snapshot_store.c": "sha256:841401e4d34b0a55c01da103b648a7b9d1046d06e53deb75c0722d29c351c797",
-            "include/snapshot_store.h": "sha256:bb41eb181d75e3ce32ab8091f76617151c08473405b2c08f23ca5fdec3cc5bd4",
+            "kernel/snapshot_store.c": "sha256:cd673f7af2fd6ac7a00b1b716dbbdce065ea615dae522963f0d08a8496ea37c3",
+            "include/snapshot_store.h": "sha256:ff70d0a92c026029995f47fc6459ea3b0ee165f8630723858f3de5ad5c8623d9",
+            "include/ab_superblock.h": "sha256:1ba3f3ab53d55cd31ed6b9430f62b70744e91341b4a453d290c1d09629034c31",
             "kernel/checkpoint_disk.c": "sha256:fe8384038ad156bc86386814ace823a33671e236e010d876bcb5b8eed1661c26"
           }
         }

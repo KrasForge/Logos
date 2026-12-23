@@ -36,13 +36,11 @@ own, and a Datalog rule that derives nothing are errors, not proofs.
 | `WapAtomicCommit` | Metron: readers see a whole snapshot or the previous one | holds |
 | `dark_mesh`, `edge` | Oikos: who reaches which port; what the edge policy lets through | proven for all packets; paths up to 8 segments |
 | `tenant_scoping` | Modulo: queries stay inside the tenant | proven |
-| `SuperblockRecovery` | Laplace: a checkpoint survives a power cut | **refuted** for the code as it is |
+| `SuperblockRecovery` | Laplace: a checkpoint survives a power cut | holds |
 
-`SuperblockRecovery` is refuted on purpose: if the drive reorders writes and power fails, the superblock can point at data
-that never arrived. `models/laplace/replay` repeats the schedule against Laplace's own `snapshot_store.c`.
-`SuperblockRecovery.design.cfg` is the same model with a flush before the superblock, and holds. Laplace's #281 adds that
-flush (`ab_store_barrier`); once it is on Laplace's main, adapt the model to its two superblock copies, set `Barrier` to TRUE
-and rebind.
+`SuperblockRecovery` covers a drive that reorders writes and a superblock that is cut in the middle. Without the flush in
+front of the superblock (`ab_store_barrier`), or with one copy of it, a checkpoint gets lost. `models/laplace/replay` repeats
+such schedules against Laplace's own `snapshot_store.c`.
 
 `tests/sabotage` breaks each model one rule at a time and expects the matching statement to fail.
 

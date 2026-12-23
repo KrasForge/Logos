@@ -1,18 +1,24 @@
 ------------------------ MODULE SuperblockRecovery ------------------------
-(* Laplace: the checkpoint store (kernel/snapshot_store.c). Two slots, and one
-   superblock that names the active one. A checkpoint goes to the inactive slot
-   (records, then header); writing the superblock is the commit point.
+(* Laplace: the checkpoint store (kernel/snapshot_store.c, include/ab_superblock.h).
+   Two slots, and a superblock that names the active one, in two copies. A
+   checkpoint goes to the inactive slot (records, then header); writing the
+   superblock copy that is not current is the commit point.
    The drive has a write cache: it may put cached sectors on the platter in any
-   order, and a power cut loses the rest. A sector is written whole or not. *)
+   order, and a power cut loses the rest. It may also cut a superblock in the
+   middle; its CRC then fails, which counts as nothing written.
+   Assumed, not proven: a flush that returned has emptied the drive's cache. *)
 EXTENDS Integers
 
 CONSTANTS
   \* @type: Int;
   MaxEpoch,
   \* @type: Bool;
-  Barrier          \* the cache is flushed between the slot and the superblock
+  Barrier,         \* FALSE: sabotage, the cache is not flushed between the slot and the superblock
+  \* @type: Bool;
+  TwoCopies        \* FALSE: sabotage, the superblock is written in place
 
-Sectors == {"super", "header0", "data0", "header1", "data1"}
+Copies == {"superA", "superB"}
+Sectors == Copies \union {"header0", "data0", "header1", "data1"}
 None == [epoch |-> 0, slot |-> 0]
 
 VARIABLES
@@ -39,9 +45,13 @@ Seen(sector) == IF cache[sector] # None THEN cache[sector] ELSE disk[sector]
 Flushed == [s \in Sectors |-> Seen(s)]
 Empty == [s \in Sectors |-> None]
 
+\* ab_load: the valid copy with the highest sequence number. Epochs rise with it.
+\* @type: (Str -> {epoch: Int, slot: Int}) => Str;
+Current(d) == IF d["superA"].epoch > d["superB"].epoch THEN "superA" ELSE "superB"
+
 \* snapshot_store_load: the superblock, the header and the CRC of the records have to agree.
 Load ==
-  LET sb == disk["super"] IN
+  LET sb == disk[Current(disk)] IN
   IF sb # None /\ disk[Header(sb.slot)].epoch = sb.epoch /\ disk[Data(sb.slot)].epoch = sb.epoch
   THEN sb.epoch ELSE 0
 
@@ -54,7 +64,7 @@ Put(sector) == cache' = [cache EXCEPT ![sector] = [epoch |-> epoch, slot |-> slo
 Begin ==
   /\ pc = "idle" /\ epoch < MaxEpoch
   /\ epoch' = epoch + 1
-  /\ slot' = IF Seen("super") = None THEN 0 ELSE 1 - Seen("super").slot
+  /\ LET sb == Flushed[Current(Flushed)] IN slot' = IF sb = None THEN 0 ELSE 1 - sb.slot
   /\ pc' = "data"
   /\ UNCHANGED <<disk, cache, durable>>
 
@@ -72,10 +82,11 @@ FlushSlot ==
   /\ UNCHANGED <<epoch, slot, durable>>
 
 WriteSuper ==
-  /\ pc = "super" /\ Put("super") /\ pc' = "quiesce"
+  /\ pc = "super" /\ pc' = "quiesce"
+  /\ Put(IF TwoCopies /\ Current(Flushed) = "superA" THEN "superB" ELSE "superA")
   /\ UNCHANGED <<disk, epoch, slot, durable>>
 
-\* checkpoint_disk_quiesce: the caller reaches a durable boundary.
+\* The second flush of ab_commit: the checkpoint is durable when the call returns.
 Quiesce ==
   /\ pc = "quiesce" /\ pc' = "idle"
   /\ disk' = Flushed /\ cache' = Empty /\ durable' = epoch
@@ -91,7 +102,9 @@ Evict ==
 
 PowerCut ==
   /\ pc # "off" /\ pc' = "off" /\ cache' = Empty
-  /\ UNCHANGED <<disk, epoch, slot, durable>>
+  /\ \/ UNCHANGED disk
+     \/ \E s \in Copies : cache[s] # None /\ disk' = [disk EXCEPT ![s] = None]
+  /\ UNCHANGED <<epoch, slot, durable>>
 
 Reboot ==
   /\ pc = "off" /\ pc' = "idle" /\ durable' = Load
