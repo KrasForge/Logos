@@ -11,7 +11,7 @@ from typing import Any
 
 from . import drift, receipt, toolchain
 from .contracts import BINDING, DATALOG, MODEL, OPT, RECEIPT, LogosError, data, file_digest, load, validate
-from .runners import datalog, optimize, smt, statemachine, tla
+from .runners import datalog, lean, optimize, smt, statemachine, tla
 from .runners.process import Limits
 
 
@@ -32,6 +32,8 @@ def check_file(path: Path, *, limits: Limits | None = None, backend: str = "tlc"
     given = {} if limits is None else {"limits": limits}
     if path.suffix == ".tla":
         return tla.run_apalache(path, cfg, length=length, **given) if backend == "apalache" else tla.run_tlc(path, cfg, **given)
+    if path.suffix == ".lean":
+        return lean.run_file(path, **given)
     if path.suffix == ".smt2":
         return smt.run_file(path, **given)
     if path.suffix == ".py":
