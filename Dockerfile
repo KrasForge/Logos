@@ -34,12 +34,13 @@ RUN uv sync --frozen --no-editable --extra server --no-cache
 # Runs every proof once. The receipts of those that read another repository's files are kept, because the pod has no
 # checkout of it: they speak about the files whose digests they name, and a caller with other files learns that they are stale.
 FROM app AS receipts
-COPY --from=toolchain /opt/logos/toolchain toolchain
 COPY models models
 COPY tests/fixtures/upstream /upstream
 ENV LOGOS_ROOT=/opt/logos
 # 1: a proof is refuted, which its receipt says and which no gate accepts. A proof without an answer is a broken build.
-RUN .venv/bin/logos check --all --jobs 4 --upstream Oikos=/upstream/Oikos --upstream Modulo=/upstream/Modulo --receipts receipts || test $? -eq 1; \
+# The solvers are mounted, not copied: they take 3 GB, and a runner of GitHub has little room.
+RUN --mount=type=bind,from=toolchain,source=/opt/logos/toolchain,target=/opt/logos/toolchain \
+    .venv/bin/logos check --all --jobs 4 --upstream Oikos=/upstream/Oikos --upstream Modulo=/upstream/Modulo --receipts receipts || test $? -eq 1; \
     test "$(ls receipts | wc -l)" -eq "$(ls models/*/*.tla models/*/*.lean models/*/*.py | wc -l)" && ! grep -l UNKNOWN_OR_TIMEOUT receipts/*
 
 FROM app AS runtime
