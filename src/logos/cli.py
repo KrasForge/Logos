@@ -54,7 +54,12 @@ def _finish(receipts: list[dict[str, Any]], options: argparse.Namespace) -> int:
 
 def check(options: argparse.Namespace) -> int:
     limits = None if options.timeout is None else Limits(options.timeout, options.memory_mb)
-    paths = options.files
+    paths = list(options.files)
+    if options.all:
+        known = catalog.Catalog()
+        paths += [known.path(name) for name in sorted(known.by_id)]
+    if not paths:
+        raise LogosError("INVALID_DOCUMENT", "name a file, or use --all")
     with ThreadPoolExecutor(max_workers=options.jobs) as pool:  # a solver takes a core and up to a few GB
         return _finish(list(pool.map(lambda p: catalog.check_file(p, limits=limits, backend=options.backend, length=options.length, cfg=options.cfg), paths)), options)
 
@@ -111,7 +116,8 @@ def parser() -> argparse.ArgumentParser:
         return command
 
     c = add("check", check, "check specifications, proofs, models and policies", solver=True)
-    c.add_argument("files", nargs="+", type=Path, help=".tla or a JSON contract")
+    c.add_argument("files", nargs="*", type=Path, help=".tla or a JSON contract")
+    c.add_argument("--all", action="store_true", help="every proof in models/bindings.json")
     c.add_argument("--backend", choices=["logos", "tlc", "apalache"], default="tlc", help="for .tla and logos.model-v1")
     c.add_argument("--length", type=int, default=10, help="Apalache: longest run")
     c.add_argument("--cfg", type=Path)
