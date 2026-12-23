@@ -1,0 +1,55 @@
+# Default deny in both directions; only the flows below (docs: plan section 3.2 trust matrix).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: laplace
+  namespace: laplace
+  annotations:
+    oikos.io/why: 'gdbstub and MCP: never public, only Techne, Praxis and tailnet developers'
+spec:
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+  # Both ports from the workers and from Praxis; gdb (:1235) has no login of its own.
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: techne
+        k8s:app: techne-worker
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: praxis
+    toPorts:
+    - ports:
+      - port: '1235'
+        protocol: TCP
+      - port: '1236'
+        protocol: TCP
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: tailscale
+    toPorts:
+    - ports:
+      - port: '1236'
+        protocol: TCP
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: kube-system
+        k8s:k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - port: '53'
+        protocol: ANY
+      rules:
+        dns:
+        - matchPattern: '*'
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: observability
+    toPorts:
+    - ports:
+      - port: '4317'
+        protocol: TCP
+      - port: '4318'
+        protocol: TCP

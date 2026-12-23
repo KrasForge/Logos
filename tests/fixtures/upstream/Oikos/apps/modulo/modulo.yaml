@@ -1,0 +1,882 @@
+# Modulo (OIKOS-021): CNPG PostgreSQL (2 instances, pgvector, WAL to Garage via the barman
+# plugin), backend as an Argo Rollouts canary, frontend, public route authorized by OPA.
+# Third-party gRPC plugins run under runtimeClassName kata-clh (plugin-chart-apps/). Uploads sit
+# on one RWO volume, so backend pods share a node.
+# Every environment variable is one Modulo reads (docs/reference/configuration.md there).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: modulo
+  labels:
+    oikos.io/mesh: mtls
+    oikos.io/tier: apps
+    pod-security.kubernetes.io/enforce: restricted
+    oikos.io/public: 'true'
+
+---
+# Home of the load and scan jobs a release has to pass (release-gates/).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: release-gates
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: modulo
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: modulo
+  data:
+  - secretKey: MODULO_SECURITY_JWT_SECRET
+    remoteRef:
+      key: apis/modulo
+      property: MODULO_SECURITY_JWT_SECRET
+  - secretKey: MODULO_SECURITY_API_KEY
+    remoteRef:
+      key: apis/modulo
+      property: MODULO_SECURITY_API_KEY
+  - secretKey: MODULO_SECURITY_ENCRYPTION_KEY
+    remoteRef:
+      key: apis/modulo
+      property: MODULO_SECURITY_ENCRYPTION_KEY
+  - secretKey: MODULO_REMOTE_CREDENTIAL_KEY
+    remoteRef:
+      key: apis/modulo
+      property: MODULO_REMOTE_CREDENTIAL_KEY
+  - secretKey: PRAXIS_MODULO_TOKEN
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_MODULO_TOKEN
+  # Sent with the daily brief and the research calls; Noesis refuses calls without credentials.
+  - secretKey: NOESIS_API_KEY
+    remoteRef:
+      key: apis/noesis
+      property: MODULO_NOESIS_TOKEN
+
+---
+# Modulo's client certificate for Praxis (mutual TLS, docs/host.md there). Modulo reads it once
+# at startup and only accepts PKCS#8, so it lives longer than the 72 hours of server certificates:
+# the backend has to restart (any release does it) within 15 days of a renewal.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: modulo-praxis-client
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: modulo-praxis-client
+  commonName: modulo
+  dnsNames:
+  - modulo-backend.modulo.svc
+  duration: 720h
+  renewBefore: 360h
+  usages:
+  - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    encoding: PKCS8
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: modulo-db-s3
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: modulo-db-s3
+  data:
+  - secretKey: AWS_ACCESS_KEY_ID
+    remoteRef:
+      key: infra/oikos/garage-cnpg
+      property: access_key
+  - secretKey: AWS_SECRET_ACCESS_KEY
+    remoteRef:
+      key: infra/oikos/garage-cnpg
+      property: secret_key
+  # Barman does not encrypt; Garage does with this key (SSE-C). Without it no backup can be read.
+  - secretKey: SSE_CUSTOMER_KEY
+    remoteRef:
+      key: infra/oikos/cnpg-encryption
+      property: key
+
+---
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  name: modulo-db-store
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  retentionPolicy: 30d
+  configuration:
+    destinationPath: s3://cnpg-wal/modulo
+    endpointURL: http://garage.garage:3900
+    s3Credentials:
+      accessKeyId:
+        name: modulo-db-s3
+        key: AWS_ACCESS_KEY_ID
+      secretAccessKey:
+        name: modulo-db-s3
+        key: AWS_SECRET_ACCESS_KEY
+      sseCustomerKey:
+        name: modulo-db-s3
+        key: SSE_CUSTOMER_KEY
+    wal:
+      compression: gzip
+    data:
+      compression: gzip
+
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: modulo-db
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  instances: 2
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.11-standard-trixie@sha256:ea1883e8c70b548894f5c244b9bea26f18026cb1d568a3e99d4f7c9b5c4b6e4a
+  primaryUpdateStrategy: unsupervised
+  storage:
+    size: 50Gi
+    storageClass: local-nvme
+  postgresql:
+    parameters:
+      max_connections: '200'
+  bootstrap:
+    initdb:
+      database: modulodb
+      owner: modulo
+      postInitApplicationSQL:
+      - CREATE EXTENSION IF NOT EXISTS vector
+  plugins:
+  - name: barman-cloud.cloudnative-pg.io
+    isWALArchiver: true
+    parameters:
+      barmanObjectName: modulo-db-store
+
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: modulo-db-daily
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  schedule: 0 15 2 * * *
+  cluster:
+    name: modulo-db
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io
+
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
+metadata:
+  name: modulo-backend
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '2'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  replicas: 2
+  revisionHistoryLimit: 3
+  selector:
+    matchLabels:
+      app: modulo-backend
+  template:
+    metadata:
+      labels:
+        app: modulo-backend
+      annotations:
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: '8081'
+        prometheus.io/path: /actuator/prometheus
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: backend
+        image: ghcr.io/krasforge/modulo-backend
+        ports:
+        - containerPort: 8080
+          name: http
+        - containerPort: 8081
+          name: management
+        - containerPort: 9090
+          name: grpc
+        env:
+        - name: SPRING_PROFILES_ACTIVE
+          value: docker
+        - name: SERVER_SERVLET_CONTEXT_PATH
+          value: /
+        - name: SPRING_DATASOURCE_URL
+          value: jdbc:postgresql://modulo-db-rw:5432/modulodb
+        - name: SPRING_DATASOURCE_USERNAME
+          valueFrom:
+            secretKeyRef:
+              name: modulo-db-app
+              key: username
+        - name: SPRING_DATASOURCE_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: modulo-db-app
+              key: password
+        - name: MODULO_SECURITY_KEYCLOAK_ISSUER_URI
+          value: https://modulo.oikos.example/auth/realms/modulo
+        - name: SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI
+          value: https://modulo.oikos.example/auth/realms/modulo
+        - name: MODULO_SECURITY_KEYCLOAK_JWK_SET_URI
+          value: http://keycloak-service.keycloak.svc:8080/auth/realms/modulo/protocol/openid-connect/certs
+        - name: MODULO_SECURITY_RATE_LIMIT_REQUESTS_PER_MINUTE
+          value: '900'
+        - name: MODULO_SECURITY_RATE_LIMIT_BURST_CAPACITY
+          value: '900'
+        - name: NOESIS_BRIEF_URL
+          value: http://noesis.noesis.svc:8000
+        - name: NOESIS_RESEARCH_URL
+          value: http://noesis.noesis.svc:8000
+        # Modulo refuses to start with a plain http address here; the token is PRAXIS_MODULO_TOKEN.
+        - name: MODULO_PRAXIS_ENABLED
+          value: 'true'
+        # Modulo refuses executors it does not know. "harness" is Techne's (apps/praxis/host.toml).
+        - name: MODULO_PRAXIS_EXECUTORFEATURES_HARNESS
+          value: cancel,streaming
+        - name: MODULO_PRAXIS_URL
+          value: https://praxis.praxis.svc:8443
+        - name: MODULO_PRAXIS_CA_FILE
+          value: /etc/modulo/internal-ca/oikos-internal-ca.pem
+        - name: MODULO_PRAXIS_CLIENT_CERT_FILE
+          value: /etc/modulo/praxis-client/tls.crt
+        - name: MODULO_PRAXIS_CLIENT_KEY_FILE
+          value: /etc/modulo/praxis-client/tls.key
+        - name: MODULO_INTEGRATIONS_IPFS_ENABLED
+          value: 'false'
+        - name: MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE
+          value: health,info,prometheus
+        - name: MODULO_UPLOAD_DIR
+          value: /uploads
+        # Modulo exports OTLP over gRPC only.
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: http://alloy.observability:4317
+        - name: JAVA_OPTS
+          value: -XX:+UseContainerSupport -XX:MaxRAMPercentage=60 -XX:+UseG1GC
+        envFrom:
+        - secretRef:
+            name: modulo
+        resources:
+          requests:
+            cpu: 500m
+            memory: 2Gi
+          limits:
+            memory: 2Gi
+        readinessProbe:
+          httpGet: &id001
+            path: /api/health
+            port: 8080
+        livenessProbe:
+          httpGet: *id001
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: uploads
+          mountPath: /uploads
+        - name: praxis-client
+          mountPath: /etc/modulo/praxis-client
+          readOnly: true
+        - name: internal-ca
+          mountPath: /etc/modulo/internal-ca
+          readOnly: true
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      - name: praxis-client
+        secret:
+          secretName: modulo-praxis-client
+      - name: internal-ca
+        configMap:
+          name: oikos-internal-ca
+      - name: uploads
+        persistentVolumeClaim:
+          claimName: modulo-uploads
+  strategy:
+    canary:
+      canaryService: modulo-backend-canary
+      stableService: modulo-backend
+      trafficRouting:
+        plugins:
+          argoproj-labs/gatewayAPI:
+            httpRoute: modulo
+            namespace: modulo
+      # Runs beside every step from the first request on and aborts within minutes. It may see
+      # no data on a quiet day; the release gate below is what makes a release prove itself.
+      analysis:
+        templates:
+        - templateName: modulo-slo
+        startingStep: 1
+        args:
+        - name: canary-hash
+          valueFrom:
+            podTemplateHashValue: Latest
+        - name: window
+          value: 2m
+        - name: delay
+          value: 0s
+        - name: count
+          value: '0'
+        - name: failures
+          value: '1'
+        - name: no-data-is-fine
+          value: 'true'
+      steps:
+      - setWeight: 10
+      # Loads the canary with k6, so that there is something to measure.
+      - analysis:
+          templates:
+          - templateName: modulo-load
+      # The same limits, read from the canary's own metrics; missing metrics fail here.
+      - analysis:
+          templates:
+          - templateName: modulo-slo
+          args:
+          - name: canary-hash
+            valueFrom:
+              podTemplateHashValue: Latest
+      - analysis:
+          templates:
+          - templateName: modulo-dast
+      - pause:
+          duration: 10m
+      - setWeight: 50
+      - pause:
+          duration: 10m
+      - setWeight: 100
+
+---
+# Limits of the platform plan: 5xx below 1%, p95 of reads below 180 ms, of writes below 450 ms.
+# The kubelet's health probes would hide an error rate, and event streams stay open for minutes,
+# so neither counts. A metrics store that does not answer is an error and aborts as well.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: modulo-slo
+  namespace: modulo
+spec:
+  args:
+  - name: canary-hash
+  # By default one strict reading over everything the load has left behind. The background run
+  # overrides this: every minute until the rollout ends, two failures abort.
+  - name: window
+    value: 10m
+  - name: delay
+    value: 2m
+  - name: count
+    value: '1'
+  - name: failures
+    value: '0'
+  - name: no-data-is-fine
+    value: 'false'
+  metrics:
+  - name: requests
+    initialDelay: '{{args.delay}}'
+    interval: 1m
+    count: '{{args.count}}'
+    failureLimit: '{{args.failures}}'
+    successCondition: '{{args.no-data-is-fine}} || (len(result) > 0 && result[0] >= 200)'
+    provider:
+      prometheus:
+        address: http://victoria-metrics-victoria-metrics-single-server.observability:8428
+        query: >-
+          sum(increase(http_server_requests_seconds_count{namespace="modulo",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/api/(simple-)?health.*"}[{{args.window}}]))
+  - name: error-rate
+    initialDelay: '{{args.delay}}'
+    interval: 1m
+    count: '{{args.count}}'
+    failureLimit: '{{args.failures}}'
+    successCondition: 'len(result) == 0 || isNaN(result[0]) ? {{args.no-data-is-fine}} : result[0] < 0.01'
+    provider:
+      prometheus:
+        address: http://victoria-metrics-victoria-metrics-single-server.observability:8428
+        query: >-
+          (sum(rate(http_server_requests_seconds_count{namespace="modulo",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/api/(simple-)?health.*",status=~"5.."}[{{args.window}}])) or vector(0))
+          / sum(rate(http_server_requests_seconds_count{namespace="modulo",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/api/(simple-)?health.*"}[{{args.window}}]))
+  - name: read-latency-p95
+    initialDelay: '{{args.delay}}'
+    interval: 1m
+    count: '{{args.count}}'
+    failureLimit: '{{args.failures}}'
+    successCondition: 'len(result) == 0 || isNaN(result[0]) ? {{args.no-data-is-fine}} : result[0] < 0.18'
+    provider:
+      prometheus:
+        address: http://victoria-metrics-victoria-metrics-single-server.observability:8428
+        query: >-
+          histogram_quantile(0.95, sum by (le)
+          (rate(http_server_requests_seconds_bucket{namespace="modulo",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/api/(simple-)?health.*|/ws.*|.*/events",method=~"GET|HEAD"}[{{args.window}}])))
+  - name: write-latency-p95
+    initialDelay: '{{args.delay}}'
+    interval: 1m
+    count: '{{args.count}}'
+    failureLimit: '{{args.failures}}'
+    successCondition: 'len(result) == 0 || isNaN(result[0]) ? {{args.no-data-is-fine}} : result[0] < 0.45'
+    provider:
+      prometheus:
+        address: http://victoria-metrics-victoria-metrics-single-server.observability:8428
+        query: >-
+          histogram_quantile(0.95, sum by (le)
+          (rate(http_server_requests_seconds_bucket{namespace="modulo",rollouts_pod_template_hash="{{args.canary-hash}}",uri!~"/api/(simple-)?health.*|/ws.*|.*/events",method=~"POST|PUT|PATCH|DELETE"}[{{args.window}}])))
+
+---
+# k6 against the canary's own Service, with the script and limits of release-gates/slo.js. The job
+# runs in the namespace release-gates (ARGO_ROLLOUTS_ANALYSIS_JOB_NAMESPACE), because admission
+# lets only the suite's signed images into this one.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: modulo-load
+  namespace: modulo
+spec:
+  metrics:
+  - name: k6
+    provider:
+      job:
+        spec:
+          backoffLimit: 0
+          activeDeadlineSeconds: 900
+          ttlSecondsAfterFinished: 86400
+          template:
+            spec:
+              restartPolicy: Never
+              automountServiceAccountToken: false
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 12345
+                seccompProfile:
+                  type: RuntimeDefault
+              containers:
+              - name: k6
+                image: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+                args:
+                - run
+                - --quiet
+                - /scripts/slo.js
+                env:
+                - name: BASE_URL
+                  value: http://modulo-backend-canary.modulo.svc:8080
+                envFrom:
+                - configMapRef:
+                    name: modulo-slo-env
+                - secretRef:
+                    name: modulo-load-test
+                resources:
+                  requests:
+                    cpu: 100m
+                    memory: 128Mi
+                  limits:
+                    memory: 512Mi
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                    - ALL
+                volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+              volumes:
+              - name: scripts
+                configMap:
+                  name: modulo-slo
+
+---
+# ZAP reads every operation in the canary's API description without attacking it. A finding of
+# high risk that is not in release-gates/false-positives.tsv stops the release.
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: modulo-dast
+  namespace: modulo
+spec:
+  metrics:
+  - name: zap
+    provider:
+      job:
+        spec:
+          backoffLimit: 0
+          activeDeadlineSeconds: 1800
+          ttlSecondsAfterFinished: 86400
+          template:
+            spec:
+              restartPolicy: Never
+              automountServiceAccountToken: false
+              securityContext:
+                runAsNonRoot: true
+                runAsUser: 1000
+                fsGroup: 1000
+                seccompProfile:
+                  type: RuntimeDefault
+              containers:
+              - name: zap
+                image: ghcr.io/zaproxy/zaproxy:2.17.1@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+                command:
+                - python3
+                - /scripts/scan.py
+                env:
+                - name: MODE
+                  value: api
+                - name: TARGET
+                  value: http://modulo-backend-canary.modulo.svc:8080/api-docs
+                resources:
+                  requests:
+                    cpu: 250m
+                    memory: 1Gi
+                  limits:
+                    memory: 2Gi
+                securityContext:
+                  allowPrivilegeEscalation: false
+                  capabilities:
+                    drop:
+                    - ALL
+                volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                - name: work
+                  mountPath: /zap/wrk
+              volumes:
+              - name: scripts
+                configMap:
+                  name: modulo-dast
+              - name: work
+                emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: modulo-backend
+  namespace: modulo
+spec:
+  selector:
+    app: modulo-backend
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: modulo-backend-canary
+  namespace: modulo
+spec:
+  selector:
+    app: modulo-backend
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: modulo-frontend
+  namespace: modulo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: modulo-frontend
+  template:
+    metadata:
+      labels:
+        app: modulo-frontend
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+        # nginx listens on port 80 without being root.
+        sysctls:
+        - name: net.ipv4.ip_unprivileged_port_start
+          value: '0'
+      containers:
+      - name: frontend
+        image: ghcr.io/krasforge/modulo-frontend
+        ports:
+        - containerPort: 80
+          name: http
+        env:
+        - name: MODULO_OIDC_ISSUER
+          value: https://modulo.oikos.example/auth/realms/modulo
+        resources:
+          requests:
+            cpu: 50m
+            memory: 160Mi
+          limits:
+            memory: 160Mi
+        readinessProbe:
+          httpGet: &id001
+            path: /health
+            port: 80
+        livenessProbe:
+          httpGet: *id001
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: tmp
+        emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: modulo-frontend
+  namespace: modulo
+spec:
+  selector:
+    app: modulo-frontend
+  ports:
+  - name: http
+    port: 80
+    targetPort: 80
+
+---
+# The API and the event socket: OPA decides on every request (policies/opa/modulo-edge). The
+# policy exists before the route, so the route is never open, and the route before the Rollout,
+# which sets its weights.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: modulo-authz
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: modulo
+  extAuth:
+    failOpen: false
+    timeout: 3s
+    statusOnError: 403
+    grpc:
+      backendRefs:
+      - name: opa-ext-authz
+        namespace: envoy-gateway-system
+        port: 9191
+
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: modulo
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+spec:
+  parentRefs:
+  - name: public
+    namespace: envoy-gateway-system
+    sectionName: https
+  hostnames:
+  - modulo.oikos.example
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api
+    - path:
+        type: PathPrefix
+        value: /ws
+    backendRefs:
+    - name: modulo-backend
+      port: 8080
+      weight: 100
+    - name: modulo-backend-canary
+      port: 8080
+      weight: 0
+
+---
+# The static application: public files only, so nothing to authorize.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: modulo-frontend
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+spec:
+  parentRefs:
+  - name: public
+    namespace: envoy-gateway-system
+    sectionName: https
+  hostnames:
+  - modulo.oikos.example
+  rules:
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    backendRefs:
+    - name: modulo-frontend
+      port: 80
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: modulo-uploads
+  namespace: modulo
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-nvme
+  resources:
+    requests:
+      storage: 50Gi
+
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: modulo-restic
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: modulo-restic
+  data:
+  - secretKey: RESTIC_REPOSITORY
+    remoteRef:
+      key: infra/oikos/volsync-modulo
+      property: repository
+  - secretKey: RESTIC_PASSWORD
+    remoteRef:
+      key: infra/oikos/volsync-modulo
+      property: password
+  - secretKey: AWS_ACCESS_KEY_ID
+    remoteRef:
+      key: infra/oikos/garage-volsync
+      property: access_key
+  - secretKey: AWS_SECRET_ACCESS_KEY
+    remoteRef:
+      key: infra/oikos/garage-volsync
+      property: secret_key
+
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: modulo-uploads
+  namespace: modulo
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  sourcePVC: modulo-uploads
+  trigger:
+    schedule: 25 * * * *
+  restic:
+    repository: modulo-restic
+    copyMethod: Snapshot
+    storageClassName: local-nvme
+    volumeSnapshotClassName: local-nvme
+    cacheCapacity: 2Gi
+    pruneIntervalDays: 7
+    retain:
+      hourly: 24
+      daily: 14
+      weekly: 8
+      monthly: 6
+    moverSecurityContext:
+      runAsUser: 1001
+      runAsGroup: 1001
+      fsGroup: 1001
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
+
+---
+# frontend/nginx.conf proxies /api and /ws to http://backend:8080 and does not start without the
+# name. Here the gateway routes both and asks OPA first. Without a selector the name leads nowhere, so a
+# request that nginx reads as /api and Envoy does not cannot reach the backend unchecked.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  namespace: modulo
+spec:
+  ports:
+  - name: http
+    port: 8080
+    targetPort: 8080

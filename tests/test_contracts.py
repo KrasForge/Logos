@@ -1,4 +1,5 @@
 import ast
+import copy
 import json
 import subprocess
 import sys
@@ -6,7 +7,7 @@ import tomllib
 
 import jsonschema
 import pytest
-from conftest import ROOT
+from conftest import ROOT, claims
 
 from logos import catalog, cli, contracts, drift, receipt, toolchain
 from logos.contracts import LogosError
@@ -80,9 +81,8 @@ def bound(tmp_path):
     (tmp_path / "up/contract.schema.json").write_text('{"type": "object"}')
     proof = tmp_path / "models/P.smt2"
     proof.write_text("(declare-const violation Bool)(declare-const x Int)(assert (= violation (and (< x 0) (> x 0))))")
-    subject = receipt.Subject("P", "smt", "violation", {"P.smt2": contracts.file_digest(proof)})
-    outcome = receipt.Outcome(receipt.PROVEN, claims=[receipt.claim("violation", receipt.PROVEN)])
-    result = receipt.issue(subject, receipt.Backend("z3", "1"), lambda: outcome)
+    result = catalog.check_file(proof)
+    assert result["status"] == receipt.PROVEN
     (tmp_path / "receipt.json").write_text(json.dumps(result))
     (tmp_path / "bindings.json").write_text(json.dumps({"contract": contracts.BINDING, "bindings": [{
         "id": "P", "proof": {"models/P.smt2": contracts.file_digest(proof)},
@@ -136,3 +136,39 @@ def test_an_unknown_proof_is_unchecked(bound):
 def test_the_bindings_of_this_repository_are_in_step():
     found = drift.report(catalog.bindings(), ROOT, drift.checkouts({}))
     assert {b["id"]: b["changed"] for b in found["bindings"]} == {b["id"]: [] for b in found["bindings"]}
+    snapshots = drift.report(catalog.bindings(), ROOT, drift.checkouts({n: ROOT / "tests/fixtures/upstream" / n for n in ("Oikos", "Modulo")}))
+    assert {b["id"] for b in snapshots["bindings"] if b["freshness"] == drift.FRESH} == {"dark_mesh", "edge", "tenant_scoping"}
+
+
+def test_promotion_needs_a_fresh_and_a_passing_proof(bound):
+    (bound / "models/bindings.json").write_text((bound / "bindings.json").read_text())
+    known = catalog.Catalog(bound)
+    good = drift.checkouts({"Up": bound / "up"})
+    assert known.freshness(good)["promotable"]
+    assert not known.freshness(drift.checkouts({}))["promotable"]
+    assert not known.freshness(good, run=False)["promotable"]
+    assert not known.freshness(drift.observed({"Up": {"contract.schema.json": ZERO}}))["promotable"]
+    with pytest.raises(LogosError, match="there is no proof"):
+        known.freshness(good, ["Other"])
+    # The proof no longer holds, however fresh it is.
+    text = "(declare-const violation Bool)(assert violation)"
+    (bound / "models/P.smt2").write_text(text)
+    document = json.loads((bound / "bindings.json").read_text())
+    document["bindings"][0]["proof"]["models/P.smt2"] = contracts.digest(text.encode())
+    (bound / "models/bindings.json").write_text(json.dumps(document))
+    found = catalog.Catalog(bound).freshness(good)
+    assert (found["freshness"], found["proofs"][0]["status"], found["promotable"]) == ("FRESH", "REFUTED", False)
+
+
+def test_a_stored_receipt_counts_only_for_the_same_proof(bound, tmp_path):
+    (bound / "models/bindings.json").write_text((bound / "bindings.json").read_text())
+    stored = tmp_path / "stored"
+    stored.mkdir()
+    original = json.loads((bound / "receipt.json").read_text())
+    (stored / "P.json").write_text(json.dumps(original))
+    assert catalog.Catalog(bound, stored=stored).receipt("P") == original
+    forged = copy.deepcopy(original)
+    forged["duration_ms"] = 1_000_000
+    (stored / "P.json").write_text(json.dumps(forged))
+    assert catalog.Catalog(bound, stored=stored).receipt("P")["duration_ms"] != 1_000_000
+    assert claims(original) == {"violation": receipt.PROVEN}

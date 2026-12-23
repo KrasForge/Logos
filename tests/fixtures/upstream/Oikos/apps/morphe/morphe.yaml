@@ -1,0 +1,341 @@
+# Morphe (OIKOS-019): `morphe-mcp` on :8250, the hardware gates as MCP tools for Techne's workers and as a
+# validator for Praxis. KiCad, OpenCASCADE, Gmsh and CalculiX with all libraries are in the image, so the
+# pod has no way out at all (policies/cilium/morphe).
+#
+# One replica at most: it works through one call at a time and owns the files of its volume.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: morphe
+  labels:
+    oikos.io/mesh: mtls
+    oikos.io/tier: apps
+    pod-security.kubernetes.io/enforce: restricted
+
+---
+# projects/ holds the hardware projects. An operator puts them there; the server only reads them.
+# server/ holds candidates and artifacts (at most 5 GiB) and can be made again from the projects.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: morphe-state
+  namespace: morphe
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-nvme
+  resources:
+    requests:
+      storage: 20Gi
+
+---
+# Who may call, and what. A worker reads and builds candidates; it packs no fabrication files. Praxis only asks
+# whether files have a valid receipt. The key that signs receipts belongs to a person and is not in the cluster.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: morphe-clients
+  namespace: morphe
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: morphe-clients
+    template:
+      data:
+        tokens.json: |
+          {"{{ .techne }}": {"client_id": "techne", "scopes": ["morphe:read", "morphe:build"]},
+           "{{ .praxis }}": {"client_id": "praxis", "scopes": ["morphe:validate"]}}
+        receipt.pub: '{{ .receipt }}'
+  data:
+  - secretKey: techne
+    remoteRef:
+      key: apis/morphe
+      property: MORPHE_MCP_TOKEN_TECHNE
+  - secretKey: praxis
+    remoteRef:
+      key: apis/morphe
+      property: MORPHE_TOKEN_PRAXIS
+  - secretKey: receipt
+    remoteRef:
+      key: apis/morphe
+      property: RECEIPT_PUBLIC_KEY
+
+---
+# What KEDA needs to read the queue from Praxis; the server never sees it.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: praxis-metrics
+  namespace: morphe
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: praxis-metrics
+  data:
+  - secretKey: token
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_MONITORING_TOKEN
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: morphe-tls
+  namespace: morphe
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: morphe-tls
+  duration: 72h
+  renewBefore: 24h
+  dnsNames:
+  - morphe.morphe.svc
+  - morphe.morphe.svc.cluster.local
+  usages:
+  - server auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: praxis-metrics-client
+  namespace: morphe
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: praxis-metrics-client
+  duration: 72h
+  renewBefore: 24h
+  commonName: keda
+  dnsNames:
+  - keda-operator.keda.svc
+  usages:
+  - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: morphe
+  namespace: morphe
+spec:
+  selector:
+    app: morphe
+  ports:
+  - name: mcp
+    port: 8250
+    targetPort: mcp
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: morphe
+  namespace: morphe
+  labels: &id001
+    app: morphe
+    oikos.io/single-writer: 'true'
+spec:
+  # No `replicas`: the ScaledObject owns it, and Argo CD must not reset it.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: morphe
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # A gate that runs may finish.
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+      # The example project of the image is always there, to see that the gates work.
+      - name: init
+        image: ghcr.io/krasforge/morphe
+        command:
+        - sh
+        - -ec
+        - mkdir -p /state/projects /state/server; cp -rn /opt/morphe-examples/. /state/projects/
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+        securityContext: &locked
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: state
+          mountPath: /state
+      containers:
+      - name: morphe
+        image: ghcr.io/krasforge/morphe
+        command:
+        - morphe-mcp
+        - --projects=/state/projects
+        - --state=/state/server
+        - --host=0.0.0.0
+        - --port=8250
+        - --tokens=/etc/morphe/clients/tokens.json
+        - --receipt-public-key=/etc/morphe/clients/receipt.pub
+        - --tls-cert=/etc/morphe/tls/tls.crt
+        - --tls-key=/etc/morphe/tls/tls.key
+        - --tls-client-ca=/etc/morphe/ca/oikos-internal-ca.pem
+        - --health-port=8251
+        ports:
+        - containerPort: 8250
+          name: mcp
+        - containerPort: 8251
+          name: health
+        resources:
+          requests:
+            cpu: '1'
+            memory: 4Gi
+          limits:
+            memory: 4Gi
+        readinessProbe:
+          httpGet: &health
+            path: /health
+            port: health
+        startupProbe:
+          httpGet: *health
+          periodSeconds: 2
+          failureThreshold: 60
+        livenessProbe:
+          httpGet: *health
+          periodSeconds: 30
+          timeoutSeconds: 10
+        securityContext: *locked
+        volumeMounts:
+        - name: state
+          mountPath: /state
+        - name: tmp
+          mountPath: /tmp
+        - name: clients
+          mountPath: /etc/morphe/clients
+          readOnly: true
+        - name: tls
+          mountPath: /etc/morphe/tls
+          readOnly: true
+        - name: ca
+          mountPath: /etc/morphe/ca
+          readOnly: true
+      volumes:
+      - name: state
+        persistentVolumeClaim:
+          claimName: morphe-state
+      - name: tmp
+        emptyDir:
+          sizeLimit: 4Gi
+      - name: clients
+        secret:
+          secretName: morphe-clients
+          defaultMode: 0440   # Morphe refuses a token file that others may read
+      - name: tls
+        secret:
+          secretName: morphe-tls
+          defaultMode: 0440
+      - name: ca
+        configMap:
+          name: oikos-internal-ca
+
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: praxis-metrics
+  namespace: morphe
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretTargetRef:
+  - parameter: token
+    name: praxis-metrics
+    key: token
+  - parameter: cert
+    name: praxis-metrics-client
+    key: tls.crt
+  - parameter: key
+    name: praxis-metrics-client
+    key: tls.key
+  configMapTargetRef:
+  - parameter: ca
+    name: oikos-internal-ca
+    key: oikos-internal-ca.pem
+
+---
+# There while Praxis has work waiting or running, like Techne's workers, because only that work calls it.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: morphe
+  namespace: morphe
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  scaleTargetRef:
+    name: morphe
+  minReplicaCount: 0
+  maxReplicaCount: 1
+  pollingInterval: 10
+  cooldownPeriod: 900
+  triggers:
+  - type: metrics-api
+    metadata: &id002
+      url: https://praxis.praxis.svc:8443/metrics
+      format: prometheus
+      valueLocation: praxis_dispatch_queue_pending
+      targetValue: '1'
+      authModes: tls,bearer
+    authenticationRef: &id003
+      name: praxis-metrics
+  - type: metrics-api
+    metadata:
+      <<: *id002
+      valueLocation: praxis_dispatch_running
+    authenticationRef: *id003

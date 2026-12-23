@@ -1,0 +1,89 @@
+# Default deny in both directions; only the flows below (docs: plan section 3.2 trust matrix).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: praxis
+  namespace: praxis
+  annotations:
+    oikos.io/why: API from Techne, Modulo and the tailnet admin proxy; metrics for KEDA and Prometheus
+spec:
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: techne
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: modulo
+    # KEDA and Prometheus read GET /metrics.
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: keda
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: observability
+    toPorts:
+    - ports:
+      - port: '8443'
+        protocol: TCP
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: tailscale
+    toPorts:
+    - ports:
+      - port: '8443'
+        protocol: TCP
+  - fromEndpoints:
+    - {}
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: kube-system
+        k8s:k8s-app: kube-dns
+    toPorts:
+    - ports:
+      - port: '53'
+        protocol: ANY
+      rules:
+        dns:
+        - matchPattern: '*'
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: observability
+    toPorts:
+    - ports:
+      - port: '4317'
+        protocol: TCP
+      - port: '4318'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: techne
+        k8s:app: techne-worker
+    toPorts:
+    - ports:
+      - port: '8710'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: morphe
+    toPorts:
+    - ports:
+      - port: '8250'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: noesis
+    toPorts:
+    - ports:
+      - port: '8443'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: garage
+    toPorts:
+    - ports:
+      - port: '3900'
+        protocol: TCP
+  - toEndpoints:
+    - {}

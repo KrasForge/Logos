@@ -1,0 +1,445 @@
+# Metron (OIKOS-016): one orchestrator (`metron orchestrate`) over an RWO lakehouse. It builds each
+# asset when it is due or its sensor saw something new, publishes it only if it passes its contract,
+# copies the snapshot to Garage and announces it on metron.asset.materialized. A source that changed
+# its shape stops its asset and is announced on metron.circuit.tripped.
+#
+# `metron serve` answers agents over MCP on :8150. It is a second container of the same pod: both work on
+# the same SQLite files, whose WAL needs one kernel, and the volume can be mounted by one node only. One pod
+# also stays one writer for OIKOS-INV-04, and a snapshot of the volume has the state of both.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: metron
+  labels:
+    oikos.io/mesh: mtls
+    oikos.io/tier: apps
+    pod-security.kubernetes.io/enforce: restricted
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: metron-state
+  namespace: metron
+spec:
+  # Each snapshot is a full copy of its table: 13 MB for the 3 million plain rows of the cluster test,
+  # more for rows of text. It stays for 90 days, so this is room for a few such tables that change daily.
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-nvme
+  resources:
+    requests:
+      storage: 50Gi
+
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: metron-s3
+  namespace: metron
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: metron-s3
+  data:
+  - secretKey: AWS_ACCESS_KEY_ID
+    remoteRef:
+      key: infra/oikos/garage-metron
+      property: access_key
+  - secretKey: AWS_SECRET_ACCESS_KEY
+    remoteRef:
+      key: infra/oikos/garage-metron
+      property: secret_key
+
+---
+# Signs the receipt of every run, so nobody without the key can change one unseen. Generated once
+# (infrastructure/20-storage-databases/keys.yaml). docs/runbooks/02-key-rotation.md: do not rotate it.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: metron-receipts
+  namespace: metron
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: metron-receipts
+  data:
+  - secretKey: key
+    remoteRef:
+      key: infra/oikos/metron-receipts
+      property: key
+
+---
+# Who may call `metron serve`, and what (Metron's docs/architecture/0005-mcp-servers.md). Techne reads and
+# plans; it starts no backfill, promotes nothing and resets no circuit. An operator does that with the
+# `metron` command in the pod. A changed token counts without a restart.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: metron-clients
+  namespace: metron
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: metron-clients
+    template:
+      data:
+        mcp-tokens.json: |
+          {"{{ .techne }}": {"client_id": "techne", "scopes": ["metron:read"]}}
+  data:
+  - secretKey: techne
+    remoteRef:
+      key: apis/metron
+      property: METRON_MCP_TOKEN_TECHNE
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: metron-tls
+  namespace: metron
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: metron-tls
+  duration: 72h
+  renewBefore: 24h
+  dnsNames:
+  - metron.metron.svc
+  - metron.metron.svc.cluster.local
+  usages:
+  - server auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: metron
+  namespace: metron
+spec:
+  selector:
+    app: metron
+  ports:
+  - name: mcp
+    port: 8150
+    targetPort: mcp
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metron
+  namespace: metron
+  labels: &id001
+    app: metron
+    oikos.io/single-writer: 'true'
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: metron
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # A build that runs is finished before the process ends.
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+      # Safe to repeat. `metron doctor` calls a lakehouse without a catalog broken.
+      - name: init
+        image: ghcr.io/krasforge/metron
+        command: [metron, --assets, /opt/metron/assets, init]
+        env:
+        - &root
+          name: METRON_ROOT
+          value: /state
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            memory: 256Mi
+        securityContext: &locked
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts: &files
+        - name: state
+          mountPath: /state
+        - name: tmp
+          mountPath: /tmp
+      containers:
+      - name: metron
+        image: ghcr.io/krasforge/metron
+        command: [metron, orchestrate, --every, '60']
+        env:
+        - *root
+        - name: METRON_ASSETS
+          value: /opt/metron/assets
+        - name: METRON_DUCKDB_MEM
+          value: 1GB
+        - name: METRON_THREADS
+          value: '3'
+        - name: METRON_S3_BUCKET
+          value: metron-lakehouse
+        - name: METRON_S3_ENDPOINT
+          value: http://garage.garage.svc:3900
+        - name: METRON_NATS_URL
+          value: nats://nats.nats.svc:4222
+        - name: METRON_NATS_STREAM
+          value: METRON_ASSET
+        - name: METRON_RECEIPT_KEY_FILE
+          value: /etc/metron/receipts/key
+        envFrom:
+        - secretRef:
+            name: metron-s3
+        resources:
+          requests:
+            cpu: 500m
+            memory: 2Gi
+          limits:
+            memory: 2Gi
+        # The loop comes round every 15 seconds, but one round may download and build every asset.
+        # The pod is ready after its first round.
+        startupProbe:
+          exec:
+            command: [metron, alive, --within, '60']
+          periodSeconds: 10
+          timeoutSeconds: 10
+          failureThreshold: 180
+        livenessProbe:
+          exec:
+            command: [metron, alive, --within, '1800']
+          periodSeconds: 60
+          timeoutSeconds: 10
+        securityContext: *locked
+        volumeMounts:
+        - name: state
+          mountPath: /state
+        - name: tmp
+          mountPath: /tmp
+        - name: receipts
+          mountPath: /etc/metron/receipts
+          readOnly: true
+      # Once a day, and in this pod, so no second workload writes to the volume (OIKOS-INV-04). The
+      # rule: a snapshot goes 90 days after another one replaced it, but the ten newest of a table,
+      # pinned ones and those a current table was made from stay. The copies in Garage stay too.
+      - name: expire
+        image: ghcr.io/krasforge/metron
+        command:
+        - sh
+        - -ec
+        - |
+          trap 'exit 0' TERM
+          while :; do
+            metron expire --days 90 --keep 10 --apply
+            sleep 86400 & wait $!
+          done
+        env:
+        - *root
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+        securityContext: *locked
+        volumeMounts: *files
+      # Both MCP servers, /metron/mcp and /orchestrator/mcp. They only write down backfills; the
+      # container `metron` builds them. This one gets neither the receipt key nor the keys of Garage.
+      - name: mcp
+        image: ghcr.io/krasforge/metron
+        command: [metron, serve, --http, --consumers, /opt/metron/consumers]
+        ports:
+        - containerPort: 8150
+          name: mcp
+        - containerPort: 8151
+          name: health
+        env:
+        - *root
+        - name: METRON_ASSETS
+          value: /opt/metron/assets
+        - name: METRON_MCP_HTTP_HOST
+          value: 0.0.0.0
+        - name: METRON_MCP_HTTP_PORT
+          value: '8150'
+        # Without TLS, for the kubelet: only whether the catalog can be read.
+        - name: METRON_MCP_HEALTH_PORT
+          value: '8151'
+        - name: METRON_MCP_AUTH_TOKENS_FILE
+          value: /etc/metron/clients/mcp-tokens.json
+        - name: METRON_TLS_CERT_FILE
+          value: /etc/metron/tls/tls.crt
+        - name: METRON_TLS_KEY_FILE
+          value: /etc/metron/tls/tls.key
+        - name: METRON_TLS_CLIENT_CA_FILE
+          value: /etc/metron/ca/oikos-internal-ca.pem
+        # Two queries at a time with 512 MB each, and what DuckDB does not count itself.
+        resources:
+          requests:
+            cpu: 50m
+            memory: 512Mi
+          limits:
+            memory: 2Gi
+        readinessProbe:
+          httpGet: &health
+            path: /health
+            port: health
+        startupProbe:
+          httpGet: *health
+          periodSeconds: 5
+          failureThreshold: 60
+        livenessProbe:
+          httpGet: *health
+          periodSeconds: 30
+          timeoutSeconds: 10
+        securityContext: *locked
+        volumeMounts:
+        - name: state
+          mountPath: /state
+        - name: mcp-tmp
+          mountPath: /tmp
+        - name: clients
+          mountPath: /etc/metron/clients
+          readOnly: true
+        - name: tls
+          mountPath: /etc/metron/tls
+          readOnly: true
+        - name: ca
+          mountPath: /etc/metron/ca
+          readOnly: true
+      volumes:
+      - name: clients
+        secret:
+          secretName: metron-clients
+          defaultMode: 0440   # Metron refuses a token file that others may read
+      - name: tls
+        secret:
+          secretName: metron-tls
+          defaultMode: 0440
+      - name: ca
+        configMap:
+          name: oikos-internal-ca
+      - name: mcp-tmp
+        emptyDir: {}
+      - name: receipts
+        secret:
+          secretName: metron-receipts
+      - name: state
+        persistentVolumeClaim:
+          claimName: metron-state
+      - name: tmp
+        emptyDir: {}
+
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: metron-restic
+  namespace: metron
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: metron-restic
+  data:
+  - secretKey: RESTIC_REPOSITORY
+    remoteRef:
+      key: infra/oikos/volsync-metron
+      property: repository
+  - secretKey: RESTIC_PASSWORD
+    remoteRef:
+      key: infra/oikos/volsync-metron
+      property: password
+  - secretKey: AWS_ACCESS_KEY_ID
+    remoteRef:
+      key: infra/oikos/garage-volsync
+      property: access_key
+  - secretKey: AWS_SECRET_ACCESS_KEY
+    remoteRef:
+      key: infra/oikos/garage-volsync
+      property: secret_key
+
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: metron-state
+  namespace: metron
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  sourcePVC: metron-state
+  # Snapshot, never Direct: SQLite's database and its -wal file belong together, and both to the
+  # files they name. A thin snapshot has all of them as of one instant, which SQLite and Metron
+  # read like after a power cut. Copied file by file while Metron wrote, a lakehouse failed
+  # `metron doctor` in six of six tries.
+  trigger:
+    schedule: 45 * * * *
+  restic:
+    repository: metron-restic
+    copyMethod: Snapshot
+    storageClassName: local-nvme
+    volumeSnapshotClassName: local-nvme
+    cacheCapacity: 2Gi
+    pruneIntervalDays: 7
+    retain:
+      hourly: 24
+      daily: 14
+      weekly: 8
+      monthly: 6
+    moverSecurityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
