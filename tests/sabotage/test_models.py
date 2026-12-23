@@ -4,12 +4,13 @@ will have to run without a network (LOGOS-010)."""
 import json
 
 import pytest
-from conftest import ROOT, claims, fixture
+from conftest import ROOT, UPSTREAM, claims, fixture
 
 from logos import cli
-from logos.runners import datalog, tla
+from logos.runners import datalog, smt, tla
 
 MODELS = ROOT / "models"
+JAVA = "backend/src/main/java/com/modulo/"
 
 
 def tlc(name, tmp_path, *changes):
@@ -48,6 +49,77 @@ def test_a_missing_guard_shows(name, change, broken, run, tmp_path):
     found = tlc(name, tmp_path, change)
     assert (found["status"], found["counterexample"]["property"], actions(found)) == ("REFUTED", broken, run)
     assert found["counterexample"]["minimal"]
+
+
+# LOGOS-005
+
+@pytest.mark.tool("opa")
+@pytest.mark.parametrize(("model", "upstream", "status"), [("oikos/dark_mesh", "Oikos", "PROVEN_UNBOUNDED"), ("oikos/edge", "Oikos", "VERIFIED_BOUNDED"), ("modulo/tenant_scoping", "Modulo", "PROVEN_UNBOUNDED")])
+def test_the_policies_hold(model, upstream, status):
+    assert smt.run_model(MODELS / f"{model}.py", UPSTREAM / upstream)["status"] == status
+
+
+CIDR = ("  ingress:\n", "  ingress:\n  - fromCIDR:\n    - 0.0.0.0/0\n")
+
+
+@pytest.mark.parametrize("app", ["metron", "laplace"])
+def test_a_wildcard_range_opens_the_mesh(app, edited):
+    """OIKOS-025: the answer is a packet that gets through."""
+    root = edited(UPSTREAM / "Oikos", {f"policies/cilium/{app}/policy.yaml": [CIDR]})
+    found = smt.run_model(MODELS / "oikos/dark_mesh.py", root)
+    packet = found["counterexample"]["steps"][0]["state"]
+    assert found["status"] == claims(found)["a dark port is never reached from outside the cluster"] == "REFUTED"
+    assert packet["source"]["entity"] == "world" and packet["source"]["address"].count(".") == 3
+    assert packet["destination"] == {"namespace": app}
+    assert packet["port"] == 1236 or 8100 <= packet["port"] <= 8350
+
+
+@pytest.mark.parametrize(("file", "old", "new", "broken"), [
+    ("apps/metron/metron.yaml", "METRON_TLS_CLIENT_CA_FILE", "METRON_UNUSED", "the dark ports of metron are reached only with mutual TLS"),
+    ("apps/laplace/laplace.yaml", "        - --client-ca=/etc/laplace/ca/oikos-internal-ca.pem\n", "", "the dark ports of laplace are reached only with mutual TLS"),
+    ("apps/morphe/morphe.yaml", "        - --tls-client-ca=/etc/morphe/ca/oikos-internal-ca.pem\n", "", "the dark ports of morphe are reached only with mutual TLS"),
+    ("policies/cilium/morphe/policy.yaml", "  egress: []", "  egress:\n  - toEntities:\n    - cluster", "Morphe opens no connection, not even inside the cluster"),
+    ("policies/cilium/metron/policy.yaml", "ingress: true", "ingress: false", "a dark port is never reached from outside the cluster"),
+    ("policies/cilium/metron/policy.yaml", "  ingress:\n", "  ingressDeny: []\n  ingress:\n", "the network policies can be modelled"),
+    ("policies/cilium/metron/policy.yaml", "port: '8150'", "port: '8151'", "Techne reaches Metron over MCP"),
+    ("policies/cilium/metron/policy.yaml", "  - toEntities:\n    - world\n", "  - toCIDR:\n    - 0.0.0.0/0\n  - toEntities:\n    - world\n", "no application opens a dark port outside the cluster")])
+def test_other_holes_in_the_mesh(file, old, new, broken, edited):
+    found = smt.run_model(MODELS / "oikos/dark_mesh.py", edited(UPSTREAM / "Oikos", {file: [(old, new)]}))
+    assert claims(found).get(broken) == "REFUTED", claims(found)
+
+
+def test_a_peer_that_is_not_listed(edited):
+    root = edited(UPSTREAM / "Oikos", {
+        "policies/cilium/laplace/policy.yaml": [("pod.namespace: tailscale", "pod.namespace: modulo")],
+        "policies/cilium/modulo/policy.yaml": [("  egress:\n  - toEndpoints:\n", "  egress:\n  - toEndpoints:\n    - matchLabels:\n        k8s:io.kubernetes.pod.namespace: laplace\n  - toEndpoints:\n")]})
+    found = smt.run_model(MODELS / "oikos/dark_mesh.py", root)
+    assert claims(found)["the dark ports of laplace are reached only by praxis, tailscale, techne"] == "REFUTED"
+
+
+POLICY = "policies/opa/modulo-edge/policy.rego"
+
+
+@pytest.mark.tool("opa")
+@pytest.mark.parametrize(("file", "old", "new", "broken"), [
+    (POLICY, '"editor" in granted\n\tnot admin_route', '"editor" in granted', "administration needs the admin role"),
+    (POLICY, "\tvalid\n", "", "no request passes without a genuine token, except to public routes"),
+    (POLICY, "default allow := false", "default allow := true", "no request passes without a genuine token, except to public routes"),
+    (POLICY, 'method in {"GET", "HEAD"}', 'method in {"GET", "HEAD", "POST"}', "viewers cannot write"),
+    (POLICY, '"admin" in granted', '"nobody" in granted', "an admin can administer"),
+    ("apps/modulo/modulo.yaml", "failOpen: false", "failOpen: true", "every way to Modulo's backend asks OPA")])
+def test_holes_in_the_edge(file, old, new, broken, edited):
+    found = smt.run_model(MODELS / "oikos/edge.py", edited(UPSTREAM / "Oikos", {file: [(old, new)]}))
+    assert claims(found)[broken] == "REFUTED"
+
+
+@pytest.mark.parametrize(("file", "old", "new", "method"), [
+    ("link/NoteLinkRepository.java", "AND (nl.sourceNote = :note OR nl.targetNote = :note)", "AND nl.sourceNote = :note OR nl.targetNote = :note", "NoteLinkRepository.findBySourceNoteOrTargetNote"),
+    ("link/NoteLinkRepository.java", "nl.sourceNote.userId = :#{tenant.ownerId} AND nl.targetNote.userId = :#{tenant.ownerId} AND (nl.linkType", "nl.sourceNote.userId = :#{tenant.ownerId} AND (nl.linkType", "NoteLinkRepository.findByLinkType"),
+    ("tag/TagRepository.java", "t.id = :id AND t.userId = :#{tenant.ownerId}", "t.id = :id", "TagRepository.findById")])
+def test_a_query_that_leaves_the_tenant(file, old, new, method, edited):
+    found = smt.run_model(MODELS / "modulo/tenant_scoping.py", edited(UPSTREAM / "Modulo", {JAVA + file: [(old, new)]}))
+    assert claims(found)[f"{method} keeps to the tenant"] == "REFUTED"
+    assert sum(s == "REFUTED" for s in claims(found).values()) == 1
 
 
 # LOGOS-002A

@@ -1,0 +1,26 @@
+# Default deny in both directions; only the flows below. No egress at all, not even DNS: every tool and
+# library is in the image, and the modules of a hardware project are code that nobody reviewed for this.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: morphe
+  namespace: morphe
+  annotations:
+    oikos.io/why: answers Techne's workers over MCP and Praxis' questions about receipts; calls nobody
+spec:
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: techne
+        k8s:app: techne-worker
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: praxis
+    toPorts:
+    - ports:
+      - port: '8250'
+        protocol: TCP
+  egress: []

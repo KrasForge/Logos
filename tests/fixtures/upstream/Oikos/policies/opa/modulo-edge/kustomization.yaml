@@ -1,0 +1,10 @@
+# The edge policy and OPA config as ConfigMaps for infrastructure/30-identity-gateway. The name
+# hash rolls the OPA pods when the policy changes.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: envoy-gateway-system
+configMapGenerator:
+  - name: opa-edge-policy
+    files: [policy.rego, log_mask.rego, data.json]
+  - name: opa-config
+    files: [config.yaml]

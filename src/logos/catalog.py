@@ -11,7 +11,7 @@ from typing import Any
 
 from . import drift, receipt, toolchain
 from .contracts import BINDING, DATALOG, MODEL, OPT, RECEIPT, LogosError, data, file_digest, load, validate
-from .runners import datalog, optimize, statemachine, tla
+from .runners import datalog, optimize, smt, statemachine, tla
 from .runners.process import Limits
 
 
@@ -24,19 +24,34 @@ def bindings(base: Path | None = None) -> dict[str, Any]:
     return load((base or root()) / "models/bindings.json", BINDING)
 
 
-def check_file(path: Path, *, limits: Limits | None = None, backend: str = "tlc", length: int = 10, cfg: Path | None = None) -> dict[str, Any]:
+def check_file(path: Path, *, limits: Limits | None = None, backend: str = "tlc", length: int = 10, cfg: Path | None = None,
+               upstream: Mapping[str, Path] | None = None) -> dict[str, Any]:
     """Run whatever fits the file."""
     if not path.is_file():
         raise LogosError("INVALID_DOCUMENT", f"there is no file {path}")
     given = {} if limits is None else {"limits": limits}
     if path.suffix == ".tla":
         return tla.run_apalache(path, cfg, length=length, **given) if backend == "apalache" else tla.run_tlc(path, cfg, **given)
+    if path.suffix == ".smt2":
+        return smt.run_file(path, **given)
+    if path.suffix == ".py":
+        name = _upstream(path)
+        if name not in (upstream or {}):
+            raise LogosError("UPSTREAM_UNAVAILABLE", f"{path.name} reads files of {name}: give --upstream {name}=DIRECTORY")
+        return smt.run_model(path, (upstream or {})[name], **given)
     if path.suffix == ".json":
         try:
             return check_document(json.loads(path.read_text(encoding="utf-8")), backend=backend, length=length, limits=limits)
         except ValueError as error:
             raise LogosError("INVALID_DOCUMENT", f"{path}: {error}") from error
     raise LogosError("INVALID_DOCUMENT", f"no solver for {path.name}")
+
+
+def _upstream(path: Path) -> str:
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("UPSTREAM = "):
+            return line.split('"')[1]
+    raise LogosError("INVALID_DOCUMENT", f"{path.name} does not name its UPSTREAM")
 
 
 def check_document(document: Any, *, backend: str = "logos", length: int = 10, limits: Limits | None = None) -> dict[str, Any]:
@@ -81,7 +96,7 @@ class Catalog:
         with self._locks[name]:
             known = self._receipts.get(key)
             if known is None or known["subject"]["files"] != {PurePosixPath(p).name: file_digest(self.base / p) for p in self.by_id[name]["proof"]}:
-                known = check_file(self.path(name), limits=limits)
+                known = check_file(self.path(name), limits=limits, upstream=self.upstream)
                 if known["error"] is None or known["error"]["code"] not in ("TIMEOUT", "TOOL_UNAVAILABLE"):
                     self._receipts[key] = known
             return known

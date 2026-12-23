@@ -1,0 +1,322 @@
+# Praxis host (OIKOS-014): `praxis.host serve` with mutual TLS on :8443. One replica over an RWO
+# volume (SQLite, one controller), hourly restic snapshots. A client needs a certificate from the
+# internal CA and a bearer token; the configuration is host.toml, rendered by External Secrets.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: praxis
+  labels:
+    oikos.io/mesh: mtls
+    oikos.io/tier: apps
+    pod-security.kubernetes.io/enforce: restricted
+
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: praxis
+  namespace: praxis
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: praxis
+    template:
+      templateFrom:
+      - configMap:
+          name: praxis-host
+          items:
+          - key: host.toml
+            templateAs: Values
+      data:
+        dispatch-token: '{{ .dispatch }}'
+        noesis-token: '{{ .noesis }}'
+  data:
+  - secretKey: modulo
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_MODULO_TOKEN
+  - secretKey: ops
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_OPS_TOKEN
+  - secretKey: monitoring
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_MONITORING_TOKEN
+  - secretKey: registry
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_HARNESS_REGISTRY_TOKEN
+  - secretKey: dispatch
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_HARNESS_KERNEL_TOKEN
+  - secretKey: noesis
+    remoteRef:
+      key: apis/noesis
+      property: PRAXIS_NOESIS_TOKEN
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: praxis-tls
+  namespace: praxis
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: praxis-tls
+  duration: 72h
+  renewBefore: 24h
+  dnsNames:
+  - praxis.praxis.svc
+  - praxis.praxis.svc.cluster.local
+  usages:
+  - server auth
+  - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: praxis-data
+  namespace: praxis
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-nvme
+  resources:
+    requests:
+      storage: 20Gi
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: praxis
+  namespace: praxis
+  labels: &id001
+    app: praxis
+    oikos.io/single-writer: 'true'
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: praxis
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10002
+        runAsGroup: 10002
+        fsGroup: 10002
+        seccompProfile:
+          type: RuntimeDefault
+      # The reload container sends the host its SIGHUP.
+      shareProcessNamespace: true
+      containers:
+      - name: praxis
+        image: ghcr.io/krasforge/praxis
+        command: [python, -m, praxis.host, serve, --config, /etc/praxis/config/host.toml]
+        ports:
+        - containerPort: 8443
+          name: https
+        env:
+        # Spans over OTLP/HTTP; without a collector they are lost and nothing else happens.
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: http://alloy.observability:4318
+        - name: PRAXIS_DISPATCH_TOKEN
+          valueFrom:
+            secretKeyRef:
+              name: praxis
+              key: dispatch-token
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 512Mi
+        # The kubelet has no client certificate, so the probe is a mutual TLS handshake with the
+        # host's own one. It fails when the event loop hangs and when the certificate is expired.
+        readinessProbe: &id002
+          timeoutSeconds: 5
+          exec:
+            command:
+            - python
+            - -c
+            - |
+              import socket, ssl
+              c = ssl.create_default_context(cafile="/etc/praxis/ca/oikos-internal-ca.pem")
+              c.load_cert_chain("/etc/praxis/tls/tls.crt", "/etc/praxis/tls/tls.key")
+              c.wrap_socket(socket.create_connection(("127.0.0.1", 8443), 4), server_hostname="praxis.praxis.svc").close()
+        livenessProbe:
+          <<: *id002
+          initialDelaySeconds: 30
+          periodSeconds: 30
+        securityContext: &id003
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: tmp
+          mountPath: /tmp
+        - &id004
+          name: tls
+          mountPath: /etc/praxis/tls
+        - &id005
+          name: ca
+          mountPath: /etc/praxis/ca
+        - &id006
+          name: config
+          mountPath: /etc/praxis/config
+      - name: reload
+        image: ghcr.io/krasforge/praxis
+        command: [python, /etc/praxis/reload/reload.py]
+        resources:
+          requests:
+            cpu: 5m
+            memory: 32Mi
+          limits:
+            memory: 32Mi
+        securityContext: *id003
+        volumeMounts:
+        - *id004
+        - *id005
+        - *id006
+        - name: reload
+          mountPath: /etc/praxis/reload
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: praxis-data
+      - name: tmp
+        emptyDir: {}
+      - name: tls
+        secret:
+          secretName: praxis-tls
+      # Written by trust-manager into every namespace labelled oikos.io/mesh=mtls.
+      - name: ca
+        configMap:
+          name: oikos-internal-ca
+      - name: config
+        secret:
+          secretName: praxis
+          items:
+          - key: host.toml
+            path: host.toml
+          - key: noesis-token
+            path: noesis-token
+      - name: reload
+        configMap:
+          name: praxis-host
+          items:
+          - key: reload.py
+            path: reload.py
+  serviceName: praxis
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: praxis
+  namespace: praxis
+  annotations:
+    tailscale.com/expose: 'true'
+    tailscale.com/tags: tag:oikos-internal
+spec:
+  selector:
+    app: praxis
+  ports:
+  - name: https
+    port: 8443
+    targetPort: https
+
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: praxis-restic
+  namespace: praxis
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: praxis-restic
+  data:
+  - secretKey: RESTIC_REPOSITORY
+    remoteRef:
+      key: infra/oikos/volsync-praxis
+      property: repository
+  - secretKey: RESTIC_PASSWORD
+    remoteRef:
+      key: infra/oikos/volsync-praxis
+      property: password
+  - secretKey: AWS_ACCESS_KEY_ID
+    remoteRef:
+      key: infra/oikos/garage-volsync
+      property: access_key
+  - secretKey: AWS_SECRET_ACCESS_KEY
+    remoteRef:
+      key: infra/oikos/garage-volsync
+      property: secret_key
+
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: praxis-data
+  namespace: praxis
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  sourcePVC: praxis-data
+  trigger:
+    schedule: 5 * * * *
+  restic:
+    repository: praxis-restic
+    copyMethod: Snapshot
+    storageClassName: local-nvme
+    volumeSnapshotClassName: local-nvme
+    cacheCapacity: 2Gi
+    pruneIntervalDays: 7
+    retain:
+      hourly: 24
+      daily: 14
+      weekly: 8
+      monthly: 6
+    moverSecurityContext:
+      runAsUser: 10002
+      runAsGroup: 10002
+      fsGroup: 10002
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault

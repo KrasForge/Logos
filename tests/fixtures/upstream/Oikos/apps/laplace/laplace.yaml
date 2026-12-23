@@ -1,0 +1,263 @@
+# Laplace (OIKOS-020): QEMU in an ordinary pod, with /dev/kvm from the device plugin that KubeVirt
+# runs. Not a KubeVirt VM, because KubeVirt cannot start what Laplace is: a multiboot kernel passed
+# with -kernel, and a second and third serial port on TCP, which are the debugger's only two doors
+# (gdb on COM2, MCP on COM3). A VirtualMachine has one serial console and no such option.
+# :1235 is the raw gdb protocol without any login, so the network policy is its only guard.
+# :1236 is MCP behind laplace-gateway: mutual TLS and a bearer token.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: laplace
+  labels:
+    oikos.io/mesh: mtls
+    oikos.io/tier: apps
+    pod-security.kubernetes.io/enforce: restricted
+
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: laplace
+  namespace: laplace
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: laplace
+  data:
+  - secretKey: token
+    remoteRef:
+      key: apis/laplace
+      property: LAPLACE_MCP_TOKEN
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: laplace-tls
+  namespace: laplace
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: laplace-tls
+  duration: 72h
+  renewBefore: 24h
+  dnsNames:
+  - laplace.laplace.svc
+  - laplace.laplace.svc.cluster.local
+  usages:
+  - server auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+# One machine that everybody debugs together. Its disk holds the recording and survives restarts.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: laplace
+  namespace: laplace
+  labels: &id001
+    app: laplace
+    oikos.io/single-writer: 'true'
+spec:
+  replicas: 1
+  serviceName: laplace
+  selector:
+    matchLabels:
+      app: laplace
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      nodeSelector:
+        oikos.io/kvm: 'true'
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: machine
+        image: ghcr.io/krasforge/laplace-runner
+        command: [/opt/laplace/tools/laplace-run, --kvm, --no-net, --disk, /disk/laplace.img]
+        env:
+        # COM3 stays on loopback; the gateway next door is the way in.
+        - name: MCP_PORT
+          value: '2236'
+        - name: GDB_HOST
+          value: 0.0.0.0
+        - name: GDB_PORT
+          value: '1235'
+        ports:
+        - containerPort: 1235
+          name: gdb
+        resources:
+          requests:
+            cpu: '1'
+            memory: 1Gi
+            devices.kubevirt.io/kvm: '1'
+          limits:
+            memory: 1Gi
+            devices.kubevirt.io/kvm: '1'
+        securityContext: &id003
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: disk
+          mountPath: /disk
+        - &id004
+          name: tmp
+          mountPath: /tmp
+      - name: gateway
+        image: ghcr.io/krasforge/laplace-runner
+        command:
+        - /opt/laplace/tools/laplace-gateway
+        - --listen=0.0.0.0:1236
+        - --upstream-port=2236
+        - --cert=/etc/laplace/tls/tls.crt
+        - --key=/etc/laplace/tls/tls.key
+        - --client-ca=/etc/laplace/ca/oikos-internal-ca.pem
+        - --token-file=/etc/laplace/token/token
+        ports:
+        - containerPort: 1236
+          name: mcp
+        readinessProbe:
+          tcpSocket:
+            port: mcp
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 64Mi
+        securityContext: *id003
+        volumeMounts:
+        - name: tls
+          mountPath: /etc/laplace/tls
+        - name: ca
+          mountPath: /etc/laplace/ca
+        - name: token
+          mountPath: /etc/laplace/token
+      volumes:
+      - name: tmp
+        emptyDir: {}
+      - name: tls
+        secret:
+          secretName: laplace-tls
+      - name: ca
+        configMap:
+          name: oikos-internal-ca
+      - name: token
+        secret:
+          secretName: laplace
+      # Replaced by the claim of the same name; without it the template is not a valid pod by itself.
+      - name: disk
+        emptyDir: {}
+  volumeClaimTemplates:
+  - metadata:
+      name: disk
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      storageClassName: local-nvme
+      resources:
+        requests:
+          storage: 2Gi
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: laplace
+  namespace: laplace
+spec:
+  selector:
+    app: laplace
+  ports:
+  - name: gdb
+    port: 1235
+    targetPort: gdb
+  - name: mcp
+    port: 1236
+    targetPort: mcp
+
+---
+# Every night: record the planted bug, replay every epoch byte for byte, find the write backward.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: laplace-selftest
+  namespace: laplace
+spec:
+  schedule: 40 2 * * *
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app: laplace-selftest
+        spec:
+          restartPolicy: Never
+          nodeSelector:
+            oikos.io/kvm: 'true'
+          enableServiceLinks: false
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+          - name: selftest
+            image: ghcr.io/krasforge/laplace-runner
+            command: [/opt/laplace/tools/laplace-run, --kvm, --no-net, --disk, /tmp/selftest.img, selftest, exit]
+            resources:
+              requests:
+                cpu: '1'
+                memory: 1Gi
+                devices.kubevirt.io/kvm: '1'
+              limits:
+                memory: 1Gi
+                devices.kubevirt.io/kvm: '1'
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              runAsNonRoot: true
+              capabilities:
+                drop:
+                - ALL
+              seccompProfile:
+                type: RuntimeDefault
+            volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          volumes:
+          - name: tmp
+            emptyDir: {}

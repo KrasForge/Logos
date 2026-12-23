@@ -54,14 +54,15 @@ def _finish(receipts: list[dict[str, Any]], options: argparse.Namespace) -> int:
 
 def check(options: argparse.Namespace) -> int:
     limits = None if options.timeout is None else Limits(options.timeout, options.memory_mb)
+    upstream = _upstreams(options.upstream)
     paths = list(options.files)
     if options.all:
-        known = catalog.Catalog()
+        known = catalog.Catalog(upstream=upstream)
         paths += [known.path(name) for name in sorted(known.by_id)]
     if not paths:
         raise LogosError("INVALID_DOCUMENT", "name a file, or use --all")
     with ThreadPoolExecutor(max_workers=options.jobs) as pool:  # a solver takes a core and up to a few GB
-        return _finish(list(pool.map(lambda p: catalog.check_file(p, limits=limits, backend=options.backend, length=options.length, cfg=options.cfg), paths)), options)
+        return _finish(list(pool.map(lambda p: catalog.check_file(p, limits=limits, backend=options.backend, length=options.length, cfg=options.cfg, upstream=upstream), paths)), options)
 
 
 def document(options: argparse.Namespace) -> int:
@@ -116,11 +117,12 @@ def parser() -> argparse.ArgumentParser:
         return command
 
     c = add("check", check, "check specifications, proofs, models and policies", solver=True)
-    c.add_argument("files", nargs="*", type=Path, help=".tla or a JSON contract")
+    c.add_argument("files", nargs="*", type=Path, help=".tla, .smt2, a JSON contract, or a model in models/*.py")
     c.add_argument("--all", action="store_true", help="every proof in models/bindings.json")
     c.add_argument("--backend", choices=["logos", "tlc", "apalache"], default="tlc", help="for .tla and logos.model-v1")
     c.add_argument("--length", type=int, default=10, help="Apalache: longest run")
     c.add_argument("--cfg", type=Path)
+    c.add_argument("--upstream", action="append", default=[], metavar="NAME=DIRECTORY")
     c.add_argument("--jobs", type=int, default=2)
     for name, contract, text in (("solve-opt", OPT, "solve a logos.opt-problem-v1"), ("check-datalog", DATALOG, "check rules against their golden result")):
         c = add(name, document, text, solver=True)

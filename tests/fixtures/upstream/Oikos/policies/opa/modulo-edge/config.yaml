@@ -1,0 +1,8 @@
+plugins:
+  envoy_ext_authz_grpc:
+    addr: :9191
+    path: envoy/authz/decision
+    enable_reflection: true
+
+decision_logs:
+  console: true

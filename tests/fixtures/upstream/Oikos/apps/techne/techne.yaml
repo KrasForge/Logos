@@ -1,0 +1,327 @@
+# Techne workers (OIKOS-017): `praxis-harness serve`, registered with the Praxis host over mutual TLS.
+# A StatefulSet, because Praxis only accepts workers it knows by name, and because a restarted worker
+# has to replace its own generation (kept on its volume). KEDA runs as many as Praxis has work for.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: techne
+  labels:
+    oikos.io/mesh: mtls
+    oikos.io/tier: apps
+    # `restricted` refuses `procMount: Unmasked` below; `baseline` allows it because the pods
+    # have a user namespace of their own, which Kyverno demands.
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: techne
+  namespace: techne
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: techne
+  data:
+  - secretKey: PRAXIS_HARNESS_REGISTRY_TOKEN
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_HARNESS_REGISTRY_TOKEN
+  - secretKey: PRAXIS_HARNESS_KERNEL_TOKEN
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_HARNESS_KERNEL_TOKEN
+  - secretKey: ANTHROPIC_API_KEY
+    remoteRef:
+      key: apis/anthropic
+      property: ANTHROPIC_API_KEY
+  - secretKey: NOESIS_MCP_TOKEN
+    remoteRef:
+      key: apis/noesis
+      property: NOESIS_MCP_TOKEN_TECHNE
+  - secretKey: LAPLACE_MCP_TOKEN
+    remoteRef:
+      key: apis/laplace
+      property: LAPLACE_MCP_TOKEN
+  - secretKey: METRON_MCP_TOKEN
+    remoteRef:
+      key: apis/metron
+      property: METRON_MCP_TOKEN_TECHNE
+
+---
+# What KEDA needs to read the queue from Praxis; the workers never see it.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: praxis-metrics
+  namespace: techne
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: praxis-metrics
+  data:
+  - secretKey: token
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_MONITORING_TOKEN
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: techne-tls
+  namespace: techne
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: techne-tls
+  duration: 72h
+  renewBefore: 24h
+  dnsNames:
+  - '*.techne-worker.techne.svc'
+  - '*.techne-worker.techne.svc.cluster.local'
+  usages:
+  - server auth
+  - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: praxis-metrics-client
+  namespace: techne
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: praxis-metrics-client
+  duration: 72h
+  renewBefore: 24h
+  commonName: keda
+  dnsNames:
+  - keda-operator.keda.svc
+  usages:
+  - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: techne-worker
+  namespace: techne
+  labels: &id001
+    app: techne-worker
+    oikos.io/sandbox: bwrap
+spec:
+  # No `replicas`: the ScaledObject owns it, and Argo CD must not reset it.
+  serviceName: techne-worker
+  podManagementPolicy: Parallel
+  selector:
+    matchLabels:
+      app: techne-worker
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      hostUsers: false
+      # The worker stops taking work on SIGTERM, keeps its lease and hands its results over.
+      terminationGracePeriodSeconds: 120
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: worker
+        image: ghcr.io/krasforge/techne
+        command: [praxis-harness, serve, --config, /etc/techne/config/worker.toml]
+        ports:
+        - containerPort: 8710
+          name: https
+        env:
+        # Spans over OTLP/HTTP; without a collector they are lost and nothing else happens.
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: http://alloy.observability:4318
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        envFrom:
+        - secretRef:
+            name: techne
+        resources:
+          requests:
+            cpu: 500m
+            memory: 2Gi
+          limits:
+            memory: 2Gi
+        # Praxis judges a worker by its heartbeats; this only says that the listener is up. A worker
+        # that lost its lease ends by itself.
+        readinessProbe:
+          tcpSocket:
+            port: https
+        securityContext:
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          # Bubblewrap mounts a fresh /proc for each command, which the kernel refuses while the pod's
+          # own is masked. Only allowed because hostUsers is false.
+          procMount: Unmasked
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: Localhost
+            # Talos writes machine.seccompProfiles into this directory of the kubelet's seccomp root.
+            localhostProfile: profiles/oikos-bwrap.json
+        volumeMounts:
+        - name: config
+          mountPath: /etc/techne/config
+        - name: tls
+          mountPath: /etc/techne/tls
+        - name: ca
+          mountPath: /etc/techne/ca
+        - name: data
+          mountPath: /var/lib/praxis-harness
+        - name: tmp
+          mountPath: /tmp
+      volumes:
+      - name: config
+        configMap:
+          name: techne-worker
+      - name: tls
+        secret:
+          secretName: techne-tls
+      - name: ca
+        configMap:
+          name: oikos-internal-ca
+      - name: tmp
+        emptyDir: {}
+      # Replaced by the claim of the same name; without it the template is not a valid pod by itself.
+      - name: data
+        emptyDir: {}
+  volumeClaimTemplates:
+  - metadata:
+      name: data
+    spec:
+      accessModes:
+      - ReadWriteOnce
+      storageClassName: local-nvme
+      resources:
+        requests:
+          storage: 10Gi
+
+---
+# Headless: Praxis dispatches to one named worker.
+apiVersion: v1
+kind: Service
+metadata:
+  name: techne-worker
+  namespace: techne
+spec:
+  clusterIP: None
+  # The host still polls a worker that is draining.
+  publishNotReadyAddresses: true
+  selector:
+    app: techne-worker
+  ports:
+  - name: https
+    port: 8710
+    targetPort: https
+
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: praxis-metrics
+  namespace: techne
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretTargetRef:
+  - parameter: token
+    name: praxis-metrics
+    key: token
+  - parameter: cert
+    name: praxis-metrics-client
+    key: tls.crt
+  - parameter: key
+    name: praxis-metrics-client
+    key: tls.key
+  configMapTargetRef:
+  - parameter: ca
+    name: oikos-internal-ca
+    key: oikos-internal-ca.pem
+
+---
+# One worker per process that waits or runs. Both count: with the queue alone, KEDA would take
+# workers away as soon as they have picked up their work.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: techne-worker
+  namespace: techne
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  scaleTargetRef:
+    kind: StatefulSet
+    name: techne-worker
+  minReplicaCount: 0
+  maxReplicaCount: 4   # as many as apps/praxis/host.toml lists
+  pollingInterval: 10
+  cooldownPeriod: 300
+  advanced:
+    scalingModifiers:
+      formula: pending + running
+      target: '1'
+      activationTarget: '0'
+      metricType: AverageValue
+  triggers:
+  - type: metrics-api
+    name: pending
+    metadata: &id002
+      url: https://praxis.praxis.svc:8443/metrics
+      format: prometheus
+      valueLocation: praxis_dispatch_queue_pending
+      targetValue: '1'
+      authModes: tls,bearer
+    authenticationRef: &id003
+      name: praxis-metrics
+  - type: metrics-api
+    name: running
+    metadata:
+      <<: *id002
+      valueLocation: praxis_dispatch_running
+    authenticationRef: *id003

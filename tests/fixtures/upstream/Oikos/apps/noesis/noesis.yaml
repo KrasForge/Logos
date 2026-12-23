@@ -1,0 +1,406 @@
+# Noesis (OIKOS-015): one process that owns the DuckDB warehouse and serves everything over it
+# (`python -m src.api.cluster`): the API on :8000, the API and MCP (/mcp) with mutual TLS on :8443, and
+# the watch outbox to NATS. DuckDB allows one writing process per file, so MCP cannot be a second pod.
+# Recreate over one RWO volume (OIKOS-INV-04). Subject areas come from noesis-packs in the image.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: noesis
+  labels:
+    oikos.io/mesh: mtls
+    oikos.io/tier: apps
+    pod-security.kubernetes.io/enforce: restricted
+
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: noesis
+  namespace: noesis
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: noesis
+  data:
+  - secretKey: JWT_SECRET_KEY
+    remoteRef:
+      key: apis/noesis
+      property: NOESIS_JWT_SECRET
+  - secretKey: API_KEY_SALT
+    remoteRef:
+      key: apis/noesis
+      property: NOESIS_API_KEY_SALT
+
+---
+# Who may call: bearer tokens and scopes for MCP, and API keys. Both read once at start; restart the
+# Deployment after a change. PRAXIS_NOESIS_TOKEN and MODULO_NOESIS_TOKEN have to start with "nn_".
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: noesis-clients
+  namespace: noesis
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: noesis-clients
+    template:
+      templateFrom:
+      - configMap:
+          name: noesis-server
+          items:
+          - key: mcp-tokens.json
+            templateAs: Values
+          - key: api-keys.json
+            templateAs: Values
+  data:
+  - secretKey: praxis
+    remoteRef:
+      key: apis/noesis
+      property: NOESIS_MCP_TOKEN_PRAXIS
+  - secretKey: techne
+    remoteRef:
+      key: apis/noesis
+      property: NOESIS_MCP_TOKEN_TECHNE
+  - secretKey: modulo
+    remoteRef:
+      key: apis/noesis
+      property: NOESIS_MCP_TOKEN_MODULO
+  - secretKey: praxis_api
+    remoteRef:
+      key: apis/noesis
+      property: PRAXIS_NOESIS_TOKEN
+  - secretKey: modulo_api
+    remoteRef:
+      key: apis/noesis
+      property: MODULO_NOESIS_TOKEN
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: noesis-tls
+  namespace: noesis
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: noesis-tls
+  duration: 72h
+  renewBefore: 24h
+  dnsNames:
+  - noesis.noesis.svc
+  - noesis.noesis.svc.cluster.local
+  usages:
+  - server auth
+  - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: noesis-data
+  namespace: noesis
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-nvme
+  resources:
+    requests:
+      storage: 100Gi
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: noesis-models
+  namespace: noesis
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-nvme
+  resources:
+    requests:
+      storage: 20Gi
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: noesis
+  namespace: noesis
+  labels: &id001
+    app: noesis
+    oikos.io/single-writer: 'true'
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: noesis
+  template:
+    metadata:
+      labels: *id001
+      annotations:
+        # Alloy scrapes the plain listener: /metrics?fmt=prometheus.
+        prometheus.io/scrape: 'true'
+        prometheus.io/port: '8000'
+        prometheus.io/path: /metrics
+        prometheus.io/param_fmt: prometheus
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+      # Noesis refuses a token file that a group can read, and a secret volume always is.
+      - name: tokens
+        image: ghcr.io/krasforge/noesis
+        command: [sh, -c, 'umask 077 && cp /etc/noesis/clients/*.json /run/noesis/']
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 64Mi
+        securityContext: &id003
+          allowPrivilegeEscalation: false
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: clients
+          mountPath: /etc/noesis/clients
+        - &id005
+          name: run
+          mountPath: /run/noesis
+      containers:
+      - name: noesis
+        image: ghcr.io/krasforge/noesis
+        command: [python, -m, src.api.cluster]
+        ports:
+        - containerPort: 8000
+          name: http
+        - containerPort: 8443
+          name: https
+        env:
+        # Spans over OTLP/HTTP; without a collector they are lost and nothing else happens.
+        - name: OTEL_EXPORTER_OTLP_ENDPOINT
+          value: http://alloy.observability:4318
+        - name: NOESIS_DB_PATH
+          value: /data/noesis.duckdb
+        - name: NEURONEWS_DB_PATH
+          value: /data/noesis.duckdb
+        - name: NEURONEWS_LOG_DIR
+          value: /data/logs
+        - name: NOESIS_PACK_REGISTRY
+          value: /data/packs
+        - name: NOESIS_QUOTA_DB
+          value: /data/quota.sqlite
+        # The API's own client side for MCP servers; it would start them as second processes.
+        - name: NOESIS_MCP_HOST
+          value: 'off'
+        - name: NOESIS_SERVE_MCP
+          value: knowledge-engine
+        - name: NOESIS_MCP_AUTH_TOKENS_FILE
+          value: /run/noesis/mcp-tokens.json
+        - name: NOESIS_API_KEYS_FILE
+          value: /run/noesis/api-keys.json
+        - name: NOESIS_TLS_CERT_FILE
+          value: /etc/noesis/tls/tls.crt
+        - name: NOESIS_TLS_KEY_FILE
+          value: /etc/noesis/tls/tls.key
+        - name: NOESIS_TLS_CLIENT_CA_FILE
+          value: /etc/noesis/ca/oikos-internal-ca.pem
+        # Sends the events of watches that belong to modulo. Scope "operator", because the worker is
+        # the server itself and has to pass every watch's own access check.
+        - name: NOESIS_DELIVERY_CONFIG
+          value: /etc/noesis/server/delivery.json
+        - name: NOESIS_NATS_URL
+          value: nats://nats.nats.svc:4222
+        # Areas of noesis-packs whose sources passed its live check (docs/live-status.md there).
+        - name: NOESIS_PACKS_DIR
+          value: /opt/noesis-packs
+        - name: NOESIS_AREAS
+          value: +elections,lobbying,legislation,vulnerabilities,labour,housing
+        - name: NOESIS_PACKS_ADMIN
+          value: 'off'
+        - name: NEURONEWS_DEV_MODE
+          value: 'false'
+        - name: HF_HOME
+          value: /models-cache
+        envFrom:
+        - secretRef:
+            name: noesis
+        resources:
+          requests:
+            cpu: 500m
+            memory: 5Gi
+          limits:
+            memory: 5Gi
+        readinessProbe:
+          httpGet: &id002
+            path: /health
+            port: 8000
+        # Loading the models' libraries and the areas takes a while on the first start.
+        startupProbe:
+          httpGet: *id002
+          periodSeconds: 5
+          failureThreshold: 60
+        livenessProbe:
+          httpGet: *id002
+          periodSeconds: 30
+        securityContext: *id003
+        volumeMounts:
+        - name: data
+          mountPath: /data
+        - name: models
+          mountPath: /models-cache
+        - name: tmp
+          mountPath: /tmp
+        - name: tls
+          mountPath: /etc/noesis/tls
+        - name: ca
+          mountPath: /etc/noesis/ca
+        - name: server
+          mountPath: /etc/noesis/server
+        - *id005
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: noesis-data
+      - name: models
+        persistentVolumeClaim:
+          claimName: noesis-models
+      - name: tmp
+        emptyDir: {}
+      - name: tls
+        secret:
+          secretName: noesis-tls
+      - name: ca
+        configMap:
+          name: oikos-internal-ca
+      - name: clients
+        secret:
+          secretName: noesis-clients
+      - name: run
+        emptyDir:
+          medium: Memory
+      - name: server
+        configMap:
+          name: noesis-server
+          items:
+          - key: delivery.json
+            path: delivery.json
+  strategy:
+    type: Recreate
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: noesis
+  namespace: noesis
+  annotations:
+    tailscale.com/expose: 'true'
+    tailscale.com/tags: tag:oikos-internal
+spec:
+  selector:
+    app: noesis
+  ports:
+  - name: http
+    port: 8000
+    targetPort: http
+  - name: https
+    port: 8443
+    targetPort: https
+
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: noesis-restic
+  namespace: noesis
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: noesis-restic
+  data:
+  - secretKey: RESTIC_REPOSITORY
+    remoteRef:
+      key: infra/oikos/volsync-noesis
+      property: repository
+  - secretKey: RESTIC_PASSWORD
+    remoteRef:
+      key: infra/oikos/volsync-noesis
+      property: password
+  - secretKey: AWS_ACCESS_KEY_ID
+    remoteRef:
+      key: infra/oikos/garage-volsync
+      property: access_key
+  - secretKey: AWS_SECRET_ACCESS_KEY
+    remoteRef:
+      key: infra/oikos/garage-volsync
+      property: secret_key
+
+---
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: noesis-data
+  namespace: noesis
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  sourcePVC: noesis-data
+  trigger:
+    schedule: 5 * * * *
+  restic:
+    repository: noesis-restic
+    copyMethod: Snapshot
+    storageClassName: local-nvme
+    volumeSnapshotClassName: local-nvme
+    cacheCapacity: 2Gi
+    pruneIntervalDays: 7
+    retain:
+      hourly: 24
+      daily: 14
+      weekly: 8
+      monthly: 6
+    moverSecurityContext:
+      runAsUser: 10001
+      runAsGroup: 10001
+      fsGroup: 10001
+      runAsNonRoot: true
+      seccompProfile:
+        type: RuntimeDefault
