@@ -22,6 +22,23 @@
       ]
     },
     {
+      "id": "ChildDelegation",
+      "proof": {
+        "models/praxis/ChildDelegation.lean": "sha256:943a962597a4017b40e2af739e5d0e9eaa9c3d1df058a09b014017019b80d0a6"
+      },
+      "upstream": [
+        {
+          "repo": "Praxis",
+          "commit": "a694c74730f643e189e4f92b8cd5431bb7022e5c",
+          "files": {
+            "src/praxis/kernel/capabilities.py": "sha256:705a13df8e740f85385c111907b378a15080feaac488696cb244e604002e4ff5",
+            "src/praxis/kernel/authority.py": "sha256:d3eeeea5ddd60e4868402b61bd138cb0bf4cf18c7378b5ac9f4d88d8b0b0fdab",
+            "src/praxis/remote/delegation.py": "sha256:29aaffc6f0196fb6eab0ffa842d9e820f953d1c715e869a973b96f6669e07d90"
+          }
+        }
+      ]
+    },
+    {
       "id": "WapAtomicCommit",
       "proof": {
         "models/metron/WapAtomicCommit.tla": "sha256:df45ba9b6ce8f90b546ee84c47e9a669aa7748ddf87b4367e96cf5b93f5f03fd",
@@ -34,6 +51,24 @@
           "files": {
             "src/metron/catalog.py": "sha256:4900a0698640314cded13f7d82d137b7c0d7dc073fb6d1b53ca6d9c9ed27dff3",
             "src/metron/refinery.py": "sha256:cab434ab2089625585075ba705798bf1684357fae75531754f35f0715bbed0e2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "SuperblockRecovery",
+      "proof": {
+        "models/laplace/SuperblockRecovery.tla": "sha256:e8bd7eda270b458c3600e15068db56607dd435dc5756940e8d70e8b9f5e0018b",
+        "models/laplace/SuperblockRecovery.cfg": "sha256:6ec326eb26d1ebd4c5730c4ed928cfa75eb57cf15af1c6b3cd983b05bd8bfe16"
+      },
+      "upstream": [
+        {
+          "repo": "Laplace",
+          "commit": "99f072ecafd72a50738eb1b560c7cbf65a0551ee",
+          "files": {
+            "kernel/snapshot_store.c": "sha256:841401e4d34b0a55c01da103b648a7b9d1046d06e53deb75c0722d29c351c797",
+            "include/snapshot_store.h": "sha256:bb41eb181d75e3ce32ab8091f76617151c08473405b2c08f23ca5fdec3cc5bd4",
+            "kernel/checkpoint_disk.c": "sha256:fe8384038ad156bc86386814ace823a33671e236e010d876bcb5b8eed1661c26"
           }
         }
       ]

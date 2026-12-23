@@ -117,7 +117,7 @@ def parser() -> argparse.ArgumentParser:
         return command
 
     c = add("check", check, "check specifications, proofs, models and policies", solver=True)
-    c.add_argument("files", nargs="*", type=Path, help=".tla, .smt2, a JSON contract, or a model in models/*.py")
+    c.add_argument("files", nargs="*", type=Path, help=".tla, .lean, .smt2, a JSON contract, or a model in models/*.py")
     c.add_argument("--all", action="store_true", help="every proof in models/bindings.json")
     c.add_argument("--backend", choices=["logos", "tlc", "apalache"], default="tlc", help="for .tla and logos.model-v1")
     c.add_argument("--length", type=int, default=10, help="Apalache: longest run")

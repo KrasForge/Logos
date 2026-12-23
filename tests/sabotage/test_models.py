@@ -7,7 +7,7 @@ import pytest
 from conftest import ROOT, UPSTREAM, claims, fixture
 
 from logos import cli
-from logos.runners import datalog, smt, tla
+from logos.runners import datalog, lean, smt, tla
 
 MODELS = ROOT / "models"
 JAVA = "backend/src/main/java/com/modulo/"
@@ -49,6 +49,35 @@ def test_a_missing_guard_shows(name, change, broken, run, tmp_path):
     found = tlc(name, tmp_path, change)
     assert (found["status"], found["counterexample"]["property"], actions(found)) == ("REFUTED", broken, run)
     assert found["counterexample"]["minimal"]
+
+
+# LOGOS-006
+
+@pytest.mark.tool("tlc")
+def test_laplace_needs_a_barrier(tmp_path):
+    assert tla.run_tlc(MODELS / "laplace/SuperblockRecovery.tla", MODELS / "laplace/SuperblockRecovery.design.cfg")["status"] == "VERIFIED_BOUNDED"
+    built = tlc("laplace/SuperblockRecovery", tmp_path)
+    assert (built["status"], built["counterexample"]["property"], actions(built)[-3:]) == ("REFUTED", "CheckpointSurvives", ["WriteSuper", "Evict", "PowerCut"])
+
+
+@pytest.mark.tool("lean")
+def test_the_delegation_lattice_is_proven():
+    found = lean.run_file(MODELS / "praxis/ChildDelegation.lean")
+    assert (found["status"], found["bounds"]) == ("PROVEN_UNBOUNDED", None)
+    assert {f"Praxis.{n}" for n in ("le_meet", "delegation_never_widens", "descendant_permits_only_what_root_permits", "narrowing_exists")} <= claims(found).keys()
+
+
+@pytest.mark.tool("lean")
+def test_a_hidden_sorry_shows(tmp_path):
+    text = (MODELS / "praxis/ChildDelegation.lean").read_text()
+    proof = "fun c h => ⟨c, h, le_refl c⟩"
+    assert proof in text
+    (tmp_path / "Helper.lean").write_text("theorem helper (p : Prop) : p := by sorry")
+    (tmp_path / "ChildDelegation.lean").write_text("import Helper\n" + text.replace(proof, "helper _"))
+    found = lean.run_file(tmp_path / "ChildDelegation.lean")
+    assert (found["status"], found["error"]["code"], found["counterexample"]["steps"][0]["state"]) == (
+        "REFUTED", "UNPROVEN_AXIOM", {"constant": "Praxis.covered_refl", "axioms": ["sorryAx"]})
+    assert "Praxis.delegation_never_widens: sorryAx" in found["claims"][0]["detail"]
 
 
 # LOGOS-005
