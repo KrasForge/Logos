@@ -16,6 +16,7 @@ dev = ["mcp>=1.30,<2", "uvicorn>=0.30", "pytest>=8", "pytest-xdist>=3", "ruff", 
 
 [project.scripts]
 logos = "logos.cli:main"
+logos-mcp = "logos.mcp.server:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/logos"]
