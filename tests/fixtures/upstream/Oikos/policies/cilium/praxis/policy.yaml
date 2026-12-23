@@ -73,6 +73,20 @@ spec:
         protocol: TCP
   - toEndpoints:
     - matchLabels:
+        k8s:io.kubernetes.pod.namespace: logos
+    toPorts:
+    - ports:
+      - port: '8300'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: chora
+    toPorts:
+    - ports:
+      - port: '8200'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
         k8s:io.kubernetes.pod.namespace: noesis
     toPorts:
     - ports:

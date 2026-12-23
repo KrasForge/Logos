@@ -4,7 +4,7 @@ import rego.v1
 
 # Edge authorization for Modulo behind Envoy (ext_authz). Envoy Gateway cannot hand the payload
 # its jwt_authn filter verified to ext_authz, so this policy verifies the bearer token itself:
-# signature against the realm's JWKS, issuer, audience and expiry. Claims exist only when all
+# signature against Authelia's keys, issuer, audience and expiry. Claims exist only when all
 # of that holds. No other request header is ever a source of identity.
 
 default allow := false
@@ -102,7 +102,7 @@ shared_plugin_route if {
 	starts_with(prefix)
 }
 
-# Realm roles of Modulo's realm (infrastructure/30-identity-gateway/realms.yaml).
+# Groups of the account (infrastructure/30-identity-gateway/authelia).
 permitted(granted) if "admin" in granted
 
 permitted(granted) if {
@@ -122,7 +122,10 @@ permitted(granted) if {
 	starts_with(["api", "plugins", "submissions"])
 }
 
-roles contains role if some role in claims.realm_access.roles
+roles contains role if some role in claims.groups
+
+# The release gate signs in as itself, not as a person, and Authelia gives such a token no groups.
+roles contains "editor" if claims.client_id == data.edge.release_gate
 
 claims := payload if {
 	[_, token] := regex.find_all_string_submatch_n(`^[Bb]earer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$`, http_request.headers.authorization, 1)[0]
@@ -137,7 +140,7 @@ claims := payload if {
 }
 
 # Fetched from the fixed address in data.json, never from anything in the request. When
-# Keycloak does not answer there are no keys, so no token is accepted.
+# Authelia does not answer there are no keys, so no token is accepted.
 signing_keys := json.marshal({"keys": keys}) if {
 	response := http.send({
 		"method": "GET",

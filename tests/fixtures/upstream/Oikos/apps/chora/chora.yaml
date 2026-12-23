@@ -1,0 +1,329 @@
+# Chora (OIKOS-018): `chora serve` on :8200, which measures and simulates building layouts: MCP tools for
+# Techne's workers and a validator for Praxis. Mesa draws in software (EGL without a surface), so it needs
+# no GPU, and everything it reads is on its volume: the pod has no way out at all (policies/cilium/chora).
+#
+# One replica at most: it owns the files of its volume.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: chora
+  labels:
+    oikos.io/mesh: mtls
+    oikos.io/tier: apps
+    pod-security.kubernetes.io/enforce: restricted
+
+---
+# An operator puts layouts, scenarios and cited evidence (Noesis' spatial_civic export) here. Chora adds
+# scenes, runs and pictures under .chora and .praxis, which can be made again.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: chora-state
+  namespace: chora
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-nvme
+  resources:
+    requests:
+      storage: 20Gi
+
+---
+# Who may call, and what: a worker uses the tools, Praxis only asks whether a run has a valid receipt. Chora
+# signs the receipts of its own runs, so its key is here; trusted.json has the public half.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: chora-clients
+  namespace: chora
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: chora-clients
+    template:
+      data:
+        tokens.json: |
+          {"{{ .techne }}": {"client_id": "techne", "scopes": ["chora:use"]},
+           "{{ .praxis }}": {"client_id": "praxis", "scopes": ["chora:validate"]}}
+        key.pem: '{{ .key }}'
+        trusted.json: '{{ .trusted }}'
+  data:
+  - secretKey: techne
+    remoteRef:
+      key: apis/chora
+      property: CHORA_MCP_TOKEN_TECHNE
+  - secretKey: praxis
+    remoteRef:
+      key: apis/chora
+      property: CHORA_TOKEN_PRAXIS
+  - secretKey: key
+    remoteRef:
+      key: apis/chora
+      property: RECEIPT_PRIVATE_KEY
+  - secretKey: trusted
+    remoteRef:
+      key: apis/chora
+      property: TRUSTED_KEYS
+
+---
+# What KEDA needs to read the queue from Praxis; the server never sees it.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: praxis-metrics
+  namespace: chora
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: praxis-metrics
+  data:
+  - secretKey: token
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_MONITORING_TOKEN
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: chora-tls
+  namespace: chora
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: chora-tls
+  duration: 72h
+  renewBefore: 24h
+  dnsNames:
+  - chora.chora.svc
+  - chora.chora.svc.cluster.local
+  usages:
+  - server auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: praxis-metrics-client
+  namespace: chora
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: praxis-metrics-client
+  duration: 72h
+  renewBefore: 24h
+  commonName: keda
+  dnsNames:
+  - keda-operator.keda.svc
+  usages:
+  - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: chora
+  namespace: chora
+spec:
+  selector:
+    app: chora
+  ports:
+  - name: mcp
+    port: 8200
+    targetPort: mcp
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: chora
+  namespace: chora
+  labels: &id001
+    app: chora
+    oikos.io/single-writer: 'true'
+spec:
+  # No `replicas`: the ScaledObject owns it, and Argo CD must not reset it.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: chora
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      # A simulation that runs may finish.
+      terminationGracePeriodSeconds: 120
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: chora
+        image: ghcr.io/krasforge/chora
+        args:
+        - --workspace=/work
+        - serve
+        - --host=0.0.0.0
+        - --health-port=8201
+        - --tokens=/etc/chora/clients/tokens.json
+        - --trusted=/etc/chora/clients/trusted.json
+        - --tls-cert=/etc/chora/tls/tls.crt
+        - --tls-key=/etc/chora/tls/tls.key
+        - --tls-client-ca=/etc/chora/ca/oikos-internal-ca.pem
+        env:
+        - name: CHORA_SIGNING_KEY
+          value: /etc/chora/clients/key.pem
+        ports:
+        - containerPort: 8200
+          name: mcp
+        - containerPort: 8201
+          name: health
+        resources:
+          requests:
+            cpu: '1'
+            memory: 4Gi
+          limits:
+            memory: 4Gi
+        readinessProbe:
+          httpGet: &health
+            path: /healthz
+            port: health
+        startupProbe:
+          httpGet: *health
+          periodSeconds: 2
+          failureThreshold: 60
+        livenessProbe:
+          httpGet: *health
+          periodSeconds: 30
+          timeoutSeconds: 10
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: state
+          mountPath: /work
+        - name: tmp
+          mountPath: /tmp
+        - name: clients
+          mountPath: /etc/chora/clients
+          readOnly: true
+        - name: tls
+          mountPath: /etc/chora/tls
+          readOnly: true
+        - name: ca
+          mountPath: /etc/chora/ca
+          readOnly: true
+      volumes:
+      - name: state
+        persistentVolumeClaim:
+          claimName: chora-state
+      - name: tmp
+        emptyDir:
+          sizeLimit: 1Gi
+      - name: clients
+        secret:
+          secretName: chora-clients
+          defaultMode: 0440   # Chora refuses a token file that others may read
+      - name: tls
+        secret:
+          secretName: chora-tls
+          defaultMode: 0440
+      - name: ca
+        configMap:
+          name: oikos-internal-ca
+
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: praxis-metrics
+  namespace: chora
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretTargetRef:
+  - parameter: token
+    name: praxis-metrics
+    key: token
+  - parameter: cert
+    name: praxis-metrics-client
+    key: tls.crt
+  - parameter: key
+    name: praxis-metrics-client
+    key: tls.key
+  configMapTargetRef:
+  - parameter: ca
+    name: oikos-internal-ca
+    key: oikos-internal-ca.pem
+
+---
+# There while Praxis has work waiting or running, like Techne's workers, because only that work calls it.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: chora
+  namespace: chora
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  scaleTargetRef:
+    name: chora
+  minReplicaCount: 0
+  maxReplicaCount: 1
+  pollingInterval: 10
+  cooldownPeriod: 900
+  triggers:
+  - type: metrics-api
+    metadata: &id002
+      url: https://praxis.praxis.svc:8443/metrics
+      format: prometheus
+      valueLocation: praxis_dispatch_queue_pending
+      targetValue: '1'
+      authModes: tls,bearer
+    authenticationRef: &id003
+      name: praxis-metrics
+  - type: metrics-api
+    metadata:
+      <<: *id002
+      valueLocation: praxis_dispatch_running
+    authenticationRef: *id003

@@ -67,6 +67,39 @@ spec:
       property: RECEIPT_PUBLIC_KEY
 
 ---
+# Morphe's repository and image are private, so the kubelet has to log in. Kyverno has the same
+# credential for the signature (infrastructure/10-security-policy/runtime-and-secrets.yaml).
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: ghcr-pull
+  namespace: morphe
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: ghcr-pull
+    template:
+      type: kubernetes.io/dockerconfigjson
+      data:
+        .dockerconfigjson: |
+          {"auths": {"ghcr.io": {"auth": "{{ printf "%s:%s" .username .token | b64enc }}"}}}
+  data:
+  - secretKey: username
+    remoteRef:
+      key: infra/oikos/ghcr-pull
+      property: username
+  - secretKey: token
+    remoteRef:
+      key: infra/oikos/ghcr-pull
+      property: token
+
+---
 # What KEDA needs to read the queue from Praxis; the server never sees it.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
@@ -177,6 +210,8 @@ spec:
     spec:
       enableServiceLinks: false
       automountServiceAccountToken: false
+      imagePullSecrets:
+      - name: ghcr-pull
       # A gate that runs may finish.
       terminationGracePeriodSeconds: 120
       securityContext:

@@ -4,19 +4,21 @@
     {
       "id": "GenerationFencing",
       "proof": {
-        "models/praxis/GenerationFencing.tla": "sha256:85cb45d3b60a80d47cecf99a1a7b7186d672c43c8ad1e3da4947403872c85991",
-        "models/praxis/GenerationFencing.cfg": "sha256:0697ab4892f38bc7064aaf7334e7a4f70287dc00b686c67275e4128dcef47248"
+        "models/praxis/GenerationFencing.tla": "sha256:1f7f28e8ad4f8b67189e797e4de1446134395a847de595ba3cbfc6e49ca1c858",
+        "models/praxis/GenerationFencing.cfg": "sha256:0fc08fcc8ddd781e5aa02247dd4367e62595ff6ae95105266647705ce983be85"
       },
       "upstream": [
         {
           "repo": "Praxis",
-          "commit": "a694c74730f643e189e4f92b8cd5431bb7022e5c",
+          "commit": "22fdcee27fd7e05da178633a1a2c49c246189284",
           "files": {
             "src/praxis/remote/workers.py": "sha256:73ce044bd43fd20ee362256bc3c35016b1c9c9cd92e0ced98e0a5015b75c544b",
-            "src/praxis/remote/placement.py": "sha256:6d740445cc105b78f7a890fda26404ae4fb32261ce7add77900a2fdbaa1c9672",
+            "src/praxis/remote/placement.py": "sha256:7ae5def310be1d2bd05ffb57b5af37ae669fcdf9df57905d70626a28606d32a8",
             "src/praxis/remote/recovery.py": "sha256:e40c2a22684752030d6b8f764321625dc5d09e0c20a7f688ee676863c92f3413",
-            "src/praxis/executors/remote.py": "sha256:006cf4ab0300debd24878d3d57952b5594b6de8e376e40d0692931efaff38e4c",
-            "src/praxis/kernel/effect_service.py": "sha256:a07e1dc57bf42df54ab913e8abf37797a2fb51699791063d5b1ff99ec879b74a"
+            "src/praxis/executors/remote.py": "sha256:ff6df8a6ce09a9118639a1c165b2074862b66c2b4d7aa9146a9529ac84f4e0ef",
+            "src/praxis/kernel/effect_service.py": "sha256:710359b546073d32ac85ef8d7834b974726db0c31b5938b85da364a8d6334cd9",
+            "src/praxis/remote/leases.py": "sha256:b3396222264ed1af2fa8ff8c712ca90664ed40cb356668fa1e36bb7025860925",
+            "src/praxis/storage/generations.py": "sha256:fd75054db3920ef12f30bcd1d5c439257debc8f342b2bbf15db91dfc52bb8fb5"
           }
         }
       ]
@@ -24,14 +26,14 @@
     {
       "id": "ChildDelegation",
       "proof": {
-        "models/praxis/ChildDelegation.lean": "sha256:943a962597a4017b40e2af739e5d0e9eaa9c3d1df058a09b014017019b80d0a6"
+        "models/praxis/ChildDelegation.lean": "sha256:3ee3f669925a157b43431371cfd5c657d727a130ab25a790a52bd7d04f77e33f"
       },
       "upstream": [
         {
           "repo": "Praxis",
-          "commit": "a694c74730f643e189e4f92b8cd5431bb7022e5c",
+          "commit": "22fdcee27fd7e05da178633a1a2c49c246189284",
           "files": {
-            "src/praxis/kernel/capabilities.py": "sha256:705a13df8e740f85385c111907b378a15080feaac488696cb244e604002e4ff5",
+            "src/praxis/kernel/capabilities.py": "sha256:3eb3d0b2c983acdffbe3077a089584f2d70b8b3915f6968c84f31a448a412ecd",
             "src/praxis/kernel/authority.py": "sha256:d3eeeea5ddd60e4868402b61bd138cb0bf4cf18c7378b5ac9f4d88d8b0b0fdab",
             "src/praxis/remote/delegation.py": "sha256:29aaffc6f0196fb6eab0ffa842d9e820f953d1c715e869a973b96f6669e07d90"
           }
@@ -77,41 +79,49 @@
     {
       "id": "dark_mesh",
       "proof": {
-        "models/oikos/dark_mesh.py": "sha256:b7ae8aa9a8e3ea21ee7770a1d9a6f2e3ca753fd0f56f9e3af4720cbc39f55e41"
+        "models/oikos/dark_mesh.py": "sha256:301dcb47fe01ebbf714b78e9a44e44e6ed171dbb64fb0ab0dbb938e2751cee95"
       },
       "upstream": [
         {
           "repo": "Oikos",
-          "commit": "92e79c4e40bf57f8c689daf6d52fef706e50c002",
+          "commit": "912dba2326a178fb130a1ea181df5e43b88be491",
           "files": {
+            "apps/chora/chora.yaml": "sha256:8481300fa6140bead26e7afc5bd949e49664f243800fed15bcde0700c0fa295f",
+            "apps/chora/kustomization.yaml": "sha256:bb6ae5956e4973f008ec16ce5758da6802a65b5fc7091a31e101af629fd0b759",
             "apps/laplace/kustomization.yaml": "sha256:fa59db59e2c63a850fdebf477b8b6d310e545f2d00e88aecef14733beb529a57",
             "apps/laplace/laplace.yaml": "sha256:d123a7cdc326c124c95642eebcf001577d0c0f02b526f790630280525fbf8ad4",
+            "apps/logos/kustomization.yaml": "sha256:16db47160b90f1478c79bdff03162efc218688d69f120b6edfcd7744ce094cc2",
+            "apps/logos/logos.yaml": "sha256:35327ec33bd52b7181d8463a334121d3a1f15c3dfac1e2a6920e20e289c12815",
             "apps/metron/kustomization.yaml": "sha256:1cc3bac1cb1e841e4b75191099a218baf6c3a35d05d5ee12d8f4090a14d72361",
-            "apps/metron/metron.yaml": "sha256:d3b790353da18b40fa9dd632fbd5382aab0a9cfcc8f0c1d5f4ba8a04cd887cf3",
+            "apps/metron/metron.yaml": "sha256:7324c5a9444e25ea6c8420cdb963ed15b9a7b9eb93eb6ef682aaa73e5851d948",
             "apps/modulo/kustomization.yaml": "sha256:36af39ec71299a0a5d4e0fce6e3eeb96c76cd7568fad66e039d94c9f6cf860ff",
-            "apps/modulo/modulo.yaml": "sha256:f52613c1d289b3b0eff3d000a6101eba5c25c7352869841b995fe0512a53b092",
-            "apps/morphe/kustomization.yaml": "sha256:2dd7a916a2a06af2b35c0679c5741484807f63320f0423de4b8d20b35508b562",
-            "apps/morphe/morphe.yaml": "sha256:4bb1f2a2a2ef893e978ce861c7bfea4c811e19d7fdb53a735e1f9ab8971fc111",
+            "apps/modulo/modulo.yaml": "sha256:5964732540e59a622acc8ed858703fd1cf164658bfc63281d718980b5ebcf980",
+            "apps/morphe/kustomization.yaml": "sha256:019438bda41392faa119b2286f146e87d6dbe4aed1fd21cd4f2e4ac66528bda1",
+            "apps/morphe/morphe.yaml": "sha256:9c675a823b614c1e0885f891c59da7aa5fc61b2713016c7d5edd7f2c14380a4e",
             "apps/noesis/kustomization.yaml": "sha256:26ac6feafc809993e016d958e3c17b0e06b9f665b2cfe06d3733120730a85f29",
             "apps/noesis/noesis.yaml": "sha256:0675862a9f3a72b123b6e926513aff51bb607548cb5ebb22d4f8db6d9fd4c1a5",
             "apps/praxis/kustomization.yaml": "sha256:0acedf710ef8afaffb4039ff668efc3ac5bca891a4f967b3793e2e1b1b55a58a",
-            "apps/praxis/praxis.yaml": "sha256:7d0a4dae8b86e83174877ccaae126353995a0dd2df379004d7a546b67cd50c35",
-            "apps/techne/kustomization.yaml": "sha256:a1b54db6bd276f1eace761bead97ec0c6e8a2c2db39906ad02cc626e34329b8d",
-            "apps/techne/techne.yaml": "sha256:ce38b3e3a24e0cea4f5c8c624caba82f4b983120eff1cd000d750690cc092cda",
+            "apps/praxis/praxis.yaml": "sha256:7194d6b19caafd094d4ad74b9faf826f4aa1dc9d1f7af60e69038c1ffb4a5a6b",
+            "apps/techne/kustomization.yaml": "sha256:d9a300ca14e6f2394e05581f5ced14a59403603cff1e2821e93a25136ec2c396",
+            "apps/techne/techne.yaml": "sha256:11a4df25d141677c1ea8db084f409b9b9a6bb900595c53a4f92a878e494e1861",
+            "policies/cilium/chora/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
+            "policies/cilium/chora/policy.yaml": "sha256:1915c60e5f0afaf02720a64a48523b025be027fcae465005fae39ce1452d2c46",
             "policies/cilium/laplace/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
             "policies/cilium/laplace/policy.yaml": "sha256:071b2961708096036cb1a31ee303cdb4c5718cc91e1d095b1049e67706199716",
+            "policies/cilium/logos/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
+            "policies/cilium/logos/policy.yaml": "sha256:481e55805e0c95ac849ae2d3cc0bf3ef913f5041f5f97ab2d32075c3855bb0d7",
             "policies/cilium/metron/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
             "policies/cilium/metron/policy.yaml": "sha256:f33b6715b887f6f902f7a527f5b31def7720f9b0978cf4d6039411ea56ed52a0",
             "policies/cilium/modulo/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
-            "policies/cilium/modulo/policy.yaml": "sha256:cc20a88ce14e9dcf6152d6157bc6795c1b901261f0910a53103c2ffc6f361117",
+            "policies/cilium/modulo/policy.yaml": "sha256:0e127e4a8ab8a3b6af69f528943e38d30c34ccca681216f6d25d2dcc0948ec1e",
             "policies/cilium/morphe/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
             "policies/cilium/morphe/policy.yaml": "sha256:3c243fde8cf61d418de84b9b97e9de144b477b25aa27bb92d29ef477728dc3d5",
             "policies/cilium/noesis/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
             "policies/cilium/noesis/policy.yaml": "sha256:176b3358d35c8295632e9d5ecbea583ecbe0ae4447e33bec6f4c07d734851ea3",
             "policies/cilium/praxis/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
-            "policies/cilium/praxis/policy.yaml": "sha256:c11d87a491b485d71f8518beb0ebb7b5337964bb3e3a0979eded7efdf141ea05",
+            "policies/cilium/praxis/policy.yaml": "sha256:c18a91533451bcc2a2c7392038c8ef768701a68a91dc56a2f181eecf7ee05a31",
             "policies/cilium/techne/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
-            "policies/cilium/techne/policy.yaml": "sha256:35be4433132cc9a3c1993417eb060a57fb1e55cc85c8d7e972b6b9a5f1d24b6b"
+            "policies/cilium/techne/policy.yaml": "sha256:16cf8f85517d9220ff0e001f34abb670a556190fbcaf726108b7eee9b3e58dcb"
           }
         }
       ]
@@ -119,19 +129,19 @@
     {
       "id": "edge",
       "proof": {
-        "models/oikos/edge.py": "sha256:83e4cd594eae5d160dc415b492f00fcafdbd14d0cc44e2c1dae1cbe6b95054ed"
+        "models/oikos/edge.py": "sha256:6a3f9f2922c75104fc1c0258152e56efbe13c121d1ec8aee336c5e577488a771"
       },
       "upstream": [
         {
           "repo": "Oikos",
-          "commit": "92e79c4e40bf57f8c689daf6d52fef706e50c002",
+          "commit": "912dba2326a178fb130a1ea181df5e43b88be491",
           "files": {
-            "apps/modulo/modulo.yaml": "sha256:f52613c1d289b3b0eff3d000a6101eba5c25c7352869841b995fe0512a53b092",
+            "apps/modulo/modulo.yaml": "sha256:5964732540e59a622acc8ed858703fd1cf164658bfc63281d718980b5ebcf980",
             "policies/opa/modulo-edge/config.yaml": "sha256:2b68d2a56512230e1a26ccff56fbf3c5fa19e40ac6bc484809b0ddf804b7877b",
-            "policies/opa/modulo-edge/data.json": "sha256:0a5e4f7cfa6a0d1f6878958eb461c6c44b38151f3bf19a184e14ce5ec97d30cb",
+            "policies/opa/modulo-edge/data.json": "sha256:b9c8a43f9b3ecc06588bb54a6afa03a1bc1cb04e8a0cd68d5a938487bb9ee08a",
             "policies/opa/modulo-edge/kustomization.yaml": "sha256:2fdcbbfd35173da4cefcfeadf5df78236c68f2713e67ea892bce05f4fb771c2f",
             "policies/opa/modulo-edge/log_mask.rego": "sha256:cf996b90700e55b62269f35b7100b7030e066859acc05d35cf3f31dbc2639ed9",
-            "policies/opa/modulo-edge/policy.rego": "sha256:b743abe1606028c4807817b45590356f051535e875e99c1ac85bb8e859ae5826"
+            "policies/opa/modulo-edge/policy.rego": "sha256:36e6acb6552cf681bd1f1ff7bec89da76cd2e532692cf9d83aed5e9e5c49543b"
           }
         }
       ]

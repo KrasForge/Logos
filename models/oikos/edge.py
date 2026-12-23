@@ -21,6 +21,7 @@ PUBLIC = [("api", "health"), ("api", "simple-health"), ("api", "s"), ("api", "pl
 ADMIN = [("api", "plugins"), ("api", "marketplace", "trust", "publishers"), ("api", "security"), ("api", "admin"), ("api", "actuator")]
 SHARED = [("api", "plugins", "submissions"), ("api", "plugins", "calendar-task-manager")]
 READING = ("GET", "HEAD")
+GATE = "client-modulo-load-test"  # the release gate signs in as itself and counts as an editor
 
 
 def edge_statements(r, allow):
@@ -28,7 +29,8 @@ def edge_statements(r, allow):
         return z3.Or(*[r.starts_with(*p) for p in prefixes])
 
     def granted(role):
-        return z3.And(r.genuine, r.expires, r.role(role))
+        holds = z3.Or(r.role(role), r.role(GATE)) if role == "editor" else r.role(role)
+        return z3.And(r.genuine, r.expires, holds)
 
     preflight = z3.And(r.method == "OPTIONS", r.header("origin")[0], r.header("access-control-request-method")[0])
     needs_token = z3.Not(z3.Or(under(PUBLIC), preflight))
@@ -43,7 +45,7 @@ def edge_statements(r, allow):
     # (name, condition under which it would be violated)
     never = [
         ("no request passes without a genuine token, except to public routes", z3.And(allow, needs_token, z3.Not(z3.And(r.genuine, r.expires)))),
-        ("a genuine token passes only with a role of Modulo's realm", z3.And(allow, needs_token, z3.Not(z3.Or(*roles)))),
+        ("a genuine token passes only with a role in Modulo", z3.And(allow, needs_token, z3.Not(z3.Or(*roles)))),
         ("administration needs the admin role", z3.And(allow, needs_token, admin_only, z3.Not(granted("admin")))),
         ("public routes and administration do not overlap", z3.And(under(PUBLIC), admin_only)),
         ("viewers cannot write", z3.And(allow, needs_token, writing, z3.Not(z3.Or(granted("admin"), granted("editor"), plugin_role)))),
@@ -51,11 +53,12 @@ def edge_statements(r, allow):
     ]
 
     def only_role(name):
-        return z3.And(granted(name), *[z3.Not(says) for other, says in r.says.items() if other != name])
+        return z3.And(r.genuine, r.expires, r.role(name), *[z3.Not(says) for other, says in r.says.items() if other != name])
 
     # A policy that refuses everything would satisfy all of the above.
     possible = [
         ("an admin can administer", z3.And(allow, needs_token, admin_only, only_role("admin"))),
+        ("the release gate can write", z3.And(allow, needs_token, r.method == "POST", only_role(GATE))),
         ("an editor can write", z3.And(allow, needs_token, r.method == "POST", only_role("editor"))),
         ("a viewer can read", z3.And(allow, needs_token, only_role("viewer"))),
         ("a share link works without a token", z3.And(allow, r.starts_with("api", "s"), r.method == "GET", z3.Not(r.genuine))),
@@ -81,7 +84,7 @@ def ways_in(sources):
     if "backend" in backend:
         problems.append("the frontend's nginx can forward requests to the backend behind OPA's back")
     env = {e["name"]: e.get("value") for e in named["Rollout", "modulo-backend"]["spec"]["template"]["spec"]["containers"][0]["env"]}
-    return problems, {"issuer": env["MODULO_SECURITY_KEYCLOAK_ISSUER_URI"], "jwks_url": env["MODULO_SECURITY_KEYCLOAK_JWK_SET_URI"], "audience": "modulo-api"}
+    return problems, {"issuer": env["MODULO_SECURITY_OIDC_ISSUER_URI"], "jwks_url": env["MODULO_SECURITY_OIDC_JWK_SET_URI"], "audience": "modulo-api"}
 
 
 def problem(root):
