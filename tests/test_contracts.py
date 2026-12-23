@@ -8,7 +8,7 @@ import jsonschema
 import pytest
 from conftest import ROOT
 
-from logos import cli, contracts, drift, receipt, toolchain
+from logos import catalog, cli, contracts, drift, receipt, toolchain
 from logos.contracts import LogosError
 
 ZERO = "sha256:" + "0" * 64
@@ -131,3 +131,8 @@ def test_the_command_exits_with_2(bound):
 def test_an_unknown_proof_is_unchecked(bound):
     found = drift.report(json.loads((bound / "bindings.json").read_text()), bound, drift.checkouts({"Up": bound / "up"}), [issue()])
     assert found["receipts"][0]["freshness"] == drift.UNCHECKED
+
+
+def test_the_bindings_of_this_repository_are_in_step():
+    found = drift.report(catalog.bindings(), ROOT, drift.checkouts({}))
+    assert {b["id"]: b["changed"] for b in found["bindings"]} == {b["id"]: [] for b in found["bindings"]}

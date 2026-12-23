@@ -1,0 +1,42 @@
+{
+  "contract": "logos.binding-v1",
+  "bindings": [
+    {
+      "id": "GenerationFencing",
+      "proof": {
+        "models/praxis/GenerationFencing.tla": "sha256:85cb45d3b60a80d47cecf99a1a7b7186d672c43c8ad1e3da4947403872c85991",
+        "models/praxis/GenerationFencing.cfg": "sha256:0697ab4892f38bc7064aaf7334e7a4f70287dc00b686c67275e4128dcef47248"
+      },
+      "upstream": [
+        {
+          "repo": "Praxis",
+          "commit": "a694c74730f643e189e4f92b8cd5431bb7022e5c",
+          "files": {
+            "src/praxis/remote/workers.py": "sha256:73ce044bd43fd20ee362256bc3c35016b1c9c9cd92e0ced98e0a5015b75c544b",
+            "src/praxis/remote/placement.py": "sha256:6d740445cc105b78f7a890fda26404ae4fb32261ce7add77900a2fdbaa1c9672",
+            "src/praxis/remote/recovery.py": "sha256:e40c2a22684752030d6b8f764321625dc5d09e0c20a7f688ee676863c92f3413",
+            "src/praxis/executors/remote.py": "sha256:006cf4ab0300debd24878d3d57952b5594b6de8e376e40d0692931efaff38e4c",
+            "src/praxis/kernel/effect_service.py": "sha256:a07e1dc57bf42df54ab913e8abf37797a2fb51699791063d5b1ff99ec879b74a"
+          }
+        }
+      ]
+    },
+    {
+      "id": "WapAtomicCommit",
+      "proof": {
+        "models/metron/WapAtomicCommit.tla": "sha256:df45ba9b6ce8f90b546ee84c47e9a669aa7748ddf87b4367e96cf5b93f5f03fd",
+        "models/metron/WapAtomicCommit.cfg": "sha256:b551ec8a67be85a5bec63e3d561497c7e559009d63cf87ea6a2d675ca7401080"
+      },
+      "upstream": [
+        {
+          "repo": "Metron",
+          "commit": "0e12686cb688039d90089ab0bcce79735f6c3a4e",
+          "files": {
+            "src/metron/catalog.py": "sha256:4900a0698640314cded13f7d82d137b7c0d7dc073fb6d1b53ca6d9c9ed27dff3",
+            "src/metron/refinery.py": "sha256:cab434ab2089625585075ba705798bf1684357fae75531754f35f0715bbed0e2"
+          }
+        }
+      ]
+    }
+  ]
+}
