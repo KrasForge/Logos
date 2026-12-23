@@ -1,0 +1,11 @@
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!toolchain.lock.json
+!schemas
+!src
+!models
+!tests
+**/__pycache__
+**/*.pyc
