@@ -142,6 +142,48 @@ spec:
       storage: 20Gi
 
 ---
+# The copy of Metron's published tables. It can be fetched again at any time, so nothing backs it up.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: noesis-lakehouse
+  namespace: noesis
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-nvme
+  resources:
+    requests:
+      storage: 50Gi
+
+---
+# A key that reads the bucket metron-lakehouse and cannot write to it.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: noesis-lakehouse
+  namespace: noesis
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: noesis-lakehouse
+  data:
+  - secretKey: AWS_ACCESS_KEY_ID
+    remoteRef:
+      key: infra/oikos/garage-lakehouse-reader
+      property: access_key
+  - secretKey: AWS_SECRET_ACCESS_KEY
+    remoteRef:
+      key: infra/oikos/garage-lakehouse-reader
+      property: secret_key
+
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -248,6 +290,9 @@ spec:
           value: +elections,lobbying,legislation,vulnerabilities,labour,housing
         - name: NOESIS_PACKS_ADMIN
           value: 'off'
+        # Metron's published tables, kept up to date by the container `lakehouse`.
+        - name: NOESIS_METRON_ROOT
+          value: /lakehouse
         - name: NEURONEWS_DEV_MODE
           value: 'false'
         - name: HF_HOME
@@ -279,6 +324,9 @@ spec:
           mountPath: /data
         - name: models
           mountPath: /models-cache
+        - name: lakehouse
+          mountPath: /lakehouse
+          readOnly: true
         - name: tmp
           mountPath: /tmp
         - name: tls
@@ -288,7 +336,52 @@ spec:
         - name: server
           mountPath: /etc/noesis/server
         - *id005
+      # Copies Metron's published tables from Garage (lakehouse.py). Metron's image has the S3 client.
+      - name: lakehouse
+        image: ghcr.io/krasforge/metron
+        command: [python, /etc/lakehouse/lakehouse.py]
+        env:
+        - name: LAKEHOUSE_ENDPOINT
+          value: http://garage.garage.svc:3900
+        - name: LAKEHOUSE_BUCKET
+          value: metron-lakehouse
+        - name: LAKEHOUSE_DIR
+          value: /lakehouse
+        envFrom:
+        - secretRef:
+            name: noesis-lakehouse
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: lakehouse
+          mountPath: /lakehouse
+        - name: lakehouse-tmp
+          mountPath: /tmp
+        - name: lakehouse-script
+          mountPath: /etc/lakehouse
+          readOnly: true
       volumes:
+      - name: lakehouse
+        persistentVolumeClaim:
+          claimName: noesis-lakehouse
+      - name: lakehouse-tmp
+        emptyDir: {}
+      - name: lakehouse-script
+        configMap:
+          name: noesis-lakehouse
       - name: data
         persistentVolumeClaim:
           claimName: noesis-data

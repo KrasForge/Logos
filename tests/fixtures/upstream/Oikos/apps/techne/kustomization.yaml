@@ -1,5 +1,4 @@
-# Image digests are placeholders until the app's CI signs and publishes to GHCR; Renovate
-# then proposes the real digest here (OIKOS-INV-01). verify-images refuses the placeholder.
+# The signed image of KrasForge/Techne 3dbaf14. Renovate proposes newer digests (OIKOS-INV-01).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -11,7 +10,6 @@ configMapGenerator:
   files:
   - worker.toml
   - hardware-engineer.md
-  - spatial-engineer.md
 images:
 - name: ghcr.io/krasforge/techne
-  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  digest: sha256:f2799780d636a3bfc79505682ba749eefeea362259d70864c831fdcafa66af32

@@ -79,41 +79,50 @@
     {
       "id": "dark_mesh",
       "proof": {
-        "models/oikos/dark_mesh.py": "sha256:301dcb47fe01ebbf714b78e9a44e44e6ed171dbb64fb0ab0dbb938e2751cee95"
+        "models/oikos/dark_mesh.py": "sha256:05797e95d327061f67735f61ee33d9fec11688e4f4c0c865f6e3b04d20823173"
       },
       "upstream": [
         {
           "repo": "Oikos",
-          "commit": "912dba2326a178fb130a1ea181df5e43b88be491",
+          "commit": "f92eddeecbff121f34cd241ae70639b348330c0f",
           "files": {
-            "apps/chora/chora.yaml": "sha256:8481300fa6140bead26e7afc5bd949e49664f243800fed15bcde0700c0fa295f",
-            "apps/chora/kustomization.yaml": "sha256:bb6ae5956e4973f008ec16ce5758da6802a65b5fc7091a31e101af629fd0b759",
-            "apps/laplace/kustomization.yaml": "sha256:fa59db59e2c63a850fdebf477b8b6d310e545f2d00e88aecef14733beb529a57",
-            "apps/laplace/laplace.yaml": "sha256:d123a7cdc326c124c95642eebcf001577d0c0f02b526f790630280525fbf8ad4",
+            "apps/audit-core/audit-core.yaml": "sha256:199afec24c40d552df788deef94d732c47a1f2a826c83dd158988f42798fe07c",
+            "apps/audit-core/kustomization.yaml": "sha256:5fdf7c02af183d81e94a7ea99826a0df64666819ab262d2a6ad9352c5366140e",
+            "apps/chora/chora.yaml": "sha256:f4d69b635c34bb257100e741bf120f4c947a0a42ec087e5357967304e1aad82b",
+            "apps/chora/kustomization.yaml": "sha256:01693d8fd199059ad57972272a1eb953fdde6b9be9589acd808c25cd3f11411e",
+            "apps/garden/garden.yaml": "sha256:fd03ad9e2a82d43f3cb1cdb7796d97d687c44c626d982cffd368307fed45ccc1",
+            "apps/garden/kustomization.yaml": "sha256:df623ed300331201f4f0296f278abcdc52d5a258b67df2da5642f958cc816d1f",
+            "apps/laplace/kustomization.yaml": "sha256:6d437cc2276204f6a920fbc69b073b439c2e0f30e0bb1eaf318a62d9b0ebd92f",
+            "apps/laplace/laplace.yaml": "sha256:a58064d30787600268191ed0c57fe182f4828fce4d2df9c1ede95a0b33abb3d6",
+            "apps/laplace/nightly-sweep.yaml": "sha256:83d0d95b33dbd75ccf2abb5b10605596f5348450b9d30ffcad468199d1c9b668",
             "apps/logos/kustomization.yaml": "sha256:16db47160b90f1478c79bdff03162efc218688d69f120b6edfcd7744ce094cc2",
             "apps/logos/logos.yaml": "sha256:35327ec33bd52b7181d8463a334121d3a1f15c3dfac1e2a6920e20e289c12815",
-            "apps/metron/kustomization.yaml": "sha256:1cc3bac1cb1e841e4b75191099a218baf6c3a35d05d5ee12d8f4090a14d72361",
-            "apps/metron/metron.yaml": "sha256:7324c5a9444e25ea6c8420cdb963ed15b9a7b9eb93eb6ef682aaa73e5851d948",
-            "apps/modulo/kustomization.yaml": "sha256:36af39ec71299a0a5d4e0fce6e3eeb96c76cd7568fad66e039d94c9f6cf860ff",
-            "apps/modulo/modulo.yaml": "sha256:5964732540e59a622acc8ed858703fd1cf164658bfc63281d718980b5ebcf980",
+            "apps/metron/kustomization.yaml": "sha256:f2c70068ed6e4b01090b071859ca2f78432e1096b0adecaac1e483e84657395d",
+            "apps/metron/metron.yaml": "sha256:90c8230db81c015cb303ca8d7574362ce03c8edc9a247e8355b83b7092b1f671",
+            "apps/modulo/kustomization.yaml": "sha256:8451182d43d8a0ec66984b76f0927ea3aa911c63443b2a239927d96e6c16d50d",
+            "apps/modulo/modulo.yaml": "sha256:a7c2373b7bd14615fe1a90359b4f47fd0b1b66883c402efae862185cb50ec33f",
             "apps/morphe/kustomization.yaml": "sha256:019438bda41392faa119b2286f146e87d6dbe4aed1fd21cd4f2e4ac66528bda1",
             "apps/morphe/morphe.yaml": "sha256:9c675a823b614c1e0885f891c59da7aa5fc61b2713016c7d5edd7f2c14380a4e",
-            "apps/noesis/kustomization.yaml": "sha256:26ac6feafc809993e016d958e3c17b0e06b9f665b2cfe06d3733120730a85f29",
-            "apps/noesis/noesis.yaml": "sha256:0675862a9f3a72b123b6e926513aff51bb607548cb5ebb22d4f8db6d9fd4c1a5",
-            "apps/praxis/kustomization.yaml": "sha256:0acedf710ef8afaffb4039ff668efc3ac5bca891a4f967b3793e2e1b1b55a58a",
+            "apps/noesis/kustomization.yaml": "sha256:ce1d4b42b60a8cedb3d9f2e71f6acb3fe36e6f2045e310bace378045db26a8b5",
+            "apps/noesis/noesis.yaml": "sha256:d87275658f22a4bfc2f1d5f336419f70b6bb2282668a5fb97f65b89446fd5f7d",
+            "apps/praxis/kustomization.yaml": "sha256:dd26fad4f6dae34a0ef3f63f6e35d0f9554e780dc541003f080d5965b538caac",
             "apps/praxis/praxis.yaml": "sha256:7194d6b19caafd094d4ad74b9faf826f4aa1dc9d1f7af60e69038c1ffb4a5a6b",
-            "apps/techne/kustomization.yaml": "sha256:d9a300ca14e6f2394e05581f5ced14a59403603cff1e2821e93a25136ec2c396",
-            "apps/techne/techne.yaml": "sha256:11a4df25d141677c1ea8db084f409b9b9a6bb900595c53a4f92a878e494e1861",
+            "apps/techne/kustomization.yaml": "sha256:e8e1ea7be69bbe1098c083a4f038521386046e410b6171c90fc612bc7a747740",
+            "apps/techne/techne.yaml": "sha256:99ff965eeaf636feb32ca16c7bd52fce23071e6ded5b7f43673d6b6099766388",
+            "policies/cilium/audit-core/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
+            "policies/cilium/audit-core/policy.yaml": "sha256:82c927970ee9dd4d19cd01b05ded3757106d441ba979f6412a45357118c3423e",
             "policies/cilium/chora/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
             "policies/cilium/chora/policy.yaml": "sha256:1915c60e5f0afaf02720a64a48523b025be027fcae465005fae39ce1452d2c46",
+            "policies/cilium/garden/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
+            "policies/cilium/garden/policy.yaml": "sha256:34f62af9443a8bba328ced3b203dc85eedb20d188c506c15a54b386a557ad133",
             "policies/cilium/laplace/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
-            "policies/cilium/laplace/policy.yaml": "sha256:071b2961708096036cb1a31ee303cdb4c5718cc91e1d095b1049e67706199716",
+            "policies/cilium/laplace/policy.yaml": "sha256:f1755e46651e7d06c4821c6f4dc7c935645412b805e1501722c2572272e14e8b",
             "policies/cilium/logos/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
             "policies/cilium/logos/policy.yaml": "sha256:481e55805e0c95ac849ae2d3cc0bf3ef913f5041f5f97ab2d32075c3855bb0d7",
             "policies/cilium/metron/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
             "policies/cilium/metron/policy.yaml": "sha256:f33b6715b887f6f902f7a527f5b31def7720f9b0978cf4d6039411ea56ed52a0",
             "policies/cilium/modulo/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
-            "policies/cilium/modulo/policy.yaml": "sha256:0e127e4a8ab8a3b6af69f528943e38d30c34ccca681216f6d25d2dcc0948ec1e",
+            "policies/cilium/modulo/policy.yaml": "sha256:7b24a5268f4488e3abb64475823d349a4965569d9ffa7c816eb94d2f1b5299f6",
             "policies/cilium/morphe/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
             "policies/cilium/morphe/policy.yaml": "sha256:3c243fde8cf61d418de84b9b97e9de144b477b25aa27bb92d29ef477728dc3d5",
             "policies/cilium/noesis/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
@@ -121,7 +130,7 @@
             "policies/cilium/praxis/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
             "policies/cilium/praxis/policy.yaml": "sha256:c18a91533451bcc2a2c7392038c8ef768701a68a91dc56a2f181eecf7ee05a31",
             "policies/cilium/techne/kustomization.yaml": "sha256:cb75809031bb5b3fedfe969bb1866adbc49eeb34165d7d7adbb7444e014f4a1a",
-            "policies/cilium/techne/policy.yaml": "sha256:16cf8f85517d9220ff0e001f34abb670a556190fbcaf726108b7eee9b3e58dcb"
+            "policies/cilium/techne/policy.yaml": "sha256:7c918f2019500cb3ddb4224f6749f4a52d9e947cb1376a1769c668956fda3b0e"
           }
         }
       ]
@@ -134,9 +143,9 @@
       "upstream": [
         {
           "repo": "Oikos",
-          "commit": "912dba2326a178fb130a1ea181df5e43b88be491",
+          "commit": "f92eddeecbff121f34cd241ae70639b348330c0f",
           "files": {
-            "apps/modulo/modulo.yaml": "sha256:5964732540e59a622acc8ed858703fd1cf164658bfc63281d718980b5ebcf980",
+            "apps/modulo/modulo.yaml": "sha256:a7c2373b7bd14615fe1a90359b4f47fd0b1b66883c402efae862185cb50ec33f",
             "policies/opa/modulo-edge/config.yaml": "sha256:2b68d2a56512230e1a26ccff56fbf3c5fa19e40ac6bc484809b0ddf804b7877b",
             "policies/opa/modulo-edge/data.json": "sha256:b9c8a43f9b3ecc06588bb54a6afa03a1bc1cb04e8a0cd68d5a938487bb9ee08a",
             "policies/opa/modulo-edge/kustomization.yaml": "sha256:2fdcbbfd35173da4cefcfeadf5df78236c68f2713e67ea892bce05f4fb771c2f",

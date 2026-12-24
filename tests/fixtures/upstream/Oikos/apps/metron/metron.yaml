@@ -59,7 +59,7 @@ spec:
 
 ---
 # Signs the receipt of every run, so nobody without the key can change one unseen. Generated once
-# (infrastructure/20-storage-databases/keys.yaml). docs/runbooks/02-key-rotation.md: do not rotate it.
+# (infrastructure/20-storage-databases/keys.yaml). docs/operations/key-rotation.md: do not rotate it.
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
@@ -322,7 +322,8 @@ spec:
           value: /etc/metron/tls/tls.key
         - name: METRON_TLS_CLIENT_CA_FILE
           value: /etc/metron/ca/oikos-internal-ca.pem
-        # Two queries at a time with 512 MB each, and what DuckDB does not count itself.
+        # Two queries at a time with 512 MB each, and what DuckDB does not count itself. workers.json has the
+        # same numbers for Chora, which app-chora asks whether they can run out of memory.
         resources:
           requests:
             cpu: 50m

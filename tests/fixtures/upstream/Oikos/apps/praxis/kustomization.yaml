@@ -1,5 +1,4 @@
-# Image digests are placeholders until the app's CI signs and publishes to GHCR; Renovate
-# then proposes the real digest here (OIKOS-INV-01). verify-images refuses the placeholder.
+# The digest is the release (OIKOS-INV-01); Renovate proposes the next one.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -16,4 +15,4 @@ generatorOptions:
   disableNameSuffixHash: true
 images:
 - name: ghcr.io/krasforge/praxis
-  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  digest: sha256:db06c4955770597b5bc528c47e6fe62ac99576d1d87f54350cb979426ff460c3

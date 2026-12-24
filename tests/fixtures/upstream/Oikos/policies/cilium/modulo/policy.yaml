@@ -73,6 +73,9 @@ spec:
         protocol: TCP
       - port: '4318'
         protocol: TCP
+      # Alertmanager
+      - port: '9093'
+        protocol: TCP
   - toEndpoints:
     - matchLabels:
         k8s:io.kubernetes.pod.namespace: praxis
@@ -86,6 +89,13 @@ spec:
     toPorts:
     - ports:
       - port: '8300'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: audit-core
+    toPorts:
+    - ports:
+      - port: '8350'
         protocol: TCP
   - toEndpoints:
     - matchLabels:

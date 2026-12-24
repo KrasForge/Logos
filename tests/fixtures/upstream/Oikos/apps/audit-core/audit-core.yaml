@@ -1,0 +1,361 @@
+# audit-core (OIKOS-019, AUDIT-212): Foundry, Slither, Halmos, Medusa and Echidna over MCP on :8350, with mutual
+# TLS and a token. Every compiler is in the image. The pod can open no connection at all, not even to DNS, so a
+# target comes in with the call: a git bundle or a tar to PUT /targets/<name>.
+#
+# It runs hostile code. Around each tool there is a Bubblewrap sandbox without a network, which hides /run (the
+# token digests and the TLS key); around that the pod's user namespace; around that the network policy.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: audit-core
+  labels:
+    oikos.io/mesh: mtls
+    oikos.io/tier: apps
+    # Like Logos: `restricted` refuses `procMount: Unmasked` below; `baseline` allows it because the pod has a
+    # user namespace of its own, which Kyverno demands.
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+
+---
+# Who may call. The pod gets digests, not tokens: it reads hostile repositories, and a file it could be tricked
+# into printing should not be a credential. A changed token counts without a restart.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: audit-core-clients
+  namespace: audit-core
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: audit-core-clients
+    template:
+      engineVersion: v2
+      data:
+        clients.json: |
+          {"{{ .techne | sha256sum }}": {"client_id": "techne"},
+           "{{ .modulo | sha256sum }}": {"client_id": "modulo"}}
+  data:
+  - secretKey: techne
+    remoteRef:
+      key: apis/audit-core
+      property: AUDIT_CORE_MCP_TOKEN_TECHNE
+  - secretKey: modulo
+    remoteRef:
+      key: apis/audit-core
+      property: AUDIT_CORE_MCP_TOKEN_MODULO
+
+---
+# What KEDA needs to read the queue from Praxis; the pod never sees it.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: praxis-metrics
+  namespace: audit-core
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: praxis-metrics
+  data:
+  - secretKey: token
+    remoteRef:
+      key: apis/praxis
+      property: PRAXIS_MONITORING_TOKEN
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: audit-core-tls
+  namespace: audit-core
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: audit-core-tls
+  duration: 72h
+  renewBefore: 24h
+  dnsNames:
+  - audit-core.audit-core.svc
+  - audit-core.audit-core.svc.cluster.local
+  usages:
+  - server auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: praxis-metrics-client
+  namespace: audit-core
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretName: praxis-metrics-client
+  duration: 72h
+  renewBefore: 24h
+  commonName: keda
+  dnsNames:
+  - keda-operator.keda.svc
+  usages:
+  - client auth
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  issuerRef:
+    kind: ClusterIssuer
+    name: oikos-internal
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: audit-core
+  namespace: audit-core
+spec:
+  selector:
+    app: audit-core
+  ports:
+  - name: mcp
+    port: 8350
+    targetPort: mcp
+
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: workspace
+  namespace: audit-core
+  annotations:
+    # The findings and their evidence. Removing the app must not remove them.
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-nvme
+  resources:
+    requests:
+      storage: 50Gi
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-core
+  namespace: audit-core
+  labels: &labels
+    app: audit-core
+    oikos.io/sandbox: bwrap
+    oikos.io/single-writer: 'true'
+spec:
+  # No `replicas`: the ScaledObject owns it, and Argo CD must not reset it.
+  strategy:
+    type: Recreate   # the workspace has one writer
+  selector:
+    matchLabels:
+      app: audit-core
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      hostUsers: false
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      # The pod does not become ready unless it can audit offline and hold a hostile target. This is the
+      # `runner-doctor` the image passed when it was built, now against this kernel and this network policy.
+      initContainers:
+      - name: doctor
+        image: ghcr.io/krasforge/audit-core
+        command: [audit-core, runner-doctor]
+        resources: &resources
+          requests:
+            cpu: '1'
+            memory: 2Gi
+          limits:
+            memory: 12Gi
+        securityContext: &sandboxing
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          # Bubblewrap mounts a fresh /proc for each tool, which the kernel refuses while the pod's own is
+          # masked. Only allowed because hostUsers is false.
+          procMount: Unmasked
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: Localhost
+            localhostProfile: profiles/oikos-bwrap.json
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: workspace
+          mountPath: /workspace
+      containers:
+      - name: audit-core
+        image: ghcr.io/krasforge/audit-core
+        command: [audit-core-mcp, --http]
+        ports:
+        - containerPort: 8350
+          name: mcp
+        - containerPort: 8351
+          name: health
+        env:
+        - name: AUDIT_CORE_HTTP_HOST
+          value: 0.0.0.0
+        # Without TLS, for the kubelet. A thread of its own answers, also while a fuzzer runs.
+        - name: AUDIT_CORE_HEALTH_PORT
+          value: '8351'
+        - name: AUDIT_CORE_CLIENTS_FILE
+          value: /run/audit-core/clients/clients.json
+        - name: AUDIT_CORE_TLS_CERT_FILE
+          value: /run/audit-core/tls/tls.crt
+        - name: AUDIT_CORE_TLS_KEY_FILE
+          value: /run/audit-core/tls/tls.key
+        - name: AUDIT_CORE_TLS_CLIENT_CA_FILE
+          value: /run/audit-core/ca/oikos-internal-ca.pem
+        # Also set in the image, and repeated here to be seen. Without a sandbox nothing of the target runs.
+        - name: AUDIT_CORE_SANDBOX
+          value: require
+        # Forge lets a project's own config override this one, so audit-core also rewrites that config.
+        - name: FOUNDRY_FFI
+          value: 'false'
+        resources: *resources
+        readinessProbe:
+          httpGet: &health
+            path: /health
+            port: health
+        startupProbe:
+          httpGet: *health
+          periodSeconds: 2
+          failureThreshold: 60
+        livenessProbe:
+          httpGet: *health
+          periodSeconds: 30
+          timeoutSeconds: 10
+        securityContext: *sandboxing
+        volumeMounts:
+        - name: tmp
+          mountPath: /tmp
+        - name: workspace
+          mountPath: /workspace
+        - name: clients
+          mountPath: /run/audit-core/clients
+          readOnly: true
+        - name: tls
+          mountPath: /run/audit-core/tls
+          readOnly: true
+        - name: ca
+          mountPath: /run/audit-core/ca
+          readOnly: true
+      volumes:
+      - name: workspace
+        persistentVolumeClaim:
+          claimName: workspace
+      - name: clients
+        secret:
+          secretName: audit-core-clients
+          defaultMode: 0440   # audit-core refuses a client file that others may read
+      - name: tls
+        secret:
+          secretName: audit-core-tls
+          defaultMode: 0440
+      - name: ca
+        configMap:
+          name: oikos-internal-ca
+      - name: tmp
+        emptyDir:
+          sizeLimit: 8Gi
+
+---
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: praxis-metrics
+  namespace: audit-core
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  secretTargetRef:
+  - parameter: token
+    name: praxis-metrics
+    key: token
+  - parameter: cert
+    name: praxis-metrics-client
+    key: tls.crt
+  - parameter: key
+    name: praxis-metrics-client
+    key: tls.key
+  configMapTargetRef:
+  - parameter: ca
+    name: oikos-internal-ca
+    key: oikos-internal-ca.pem
+
+---
+# Techne's agents audit while Praxis has work, so the runner starts with the first dispatch and goes some
+# time after the last. The workspace stays: evidence outlives the pod.
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: audit-core
+  namespace: audit-core
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  scaleTargetRef:
+    kind: Deployment
+    name: audit-core
+  minReplicaCount: 0
+  maxReplicaCount: 1   # the workspace has one writer, and an MCP session lives in one pod
+  pollingInterval: 10
+  cooldownPeriod: 1800
+  advanced:
+    scalingModifiers:
+      formula: pending + running
+      target: '1'
+      activationTarget: '0'
+      metricType: AverageValue
+  triggers:
+  - type: metrics-api
+    name: pending
+    metadata: &id003
+      url: https://praxis.praxis.svc:8443/metrics
+      format: prometheus
+      valueLocation: praxis_dispatch_queue_pending
+      targetValue: '1'
+      authModes: tls,bearer
+    authenticationRef: &id004
+      name: praxis-metrics
+  - type: metrics-api
+    name: running
+    metadata:
+      <<: *id003
+      valueLocation: praxis_dispatch_running
+    authenticationRef: *id004

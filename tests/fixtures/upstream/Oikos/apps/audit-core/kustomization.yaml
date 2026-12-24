@@ -1,0 +1,10 @@
+# The digest is a placeholder until CI has signed and published the image; Renovate then proposes the real one
+# in Oikos (OIKOS-INV-01). verify-images refuses the placeholder.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+- audit-core.yaml
+- ../../policies/cilium/audit-core
+images:
+- name: ghcr.io/krasforge/audit-core
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000

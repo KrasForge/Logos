@@ -1,10 +1,10 @@
-# Image digests are placeholders until the app's CI signs and publishes to GHCR; Renovate
-# then proposes the real digest here (OIKOS-INV-01). verify-images refuses the placeholder.
+# The signed image of KrasForge/Laplace 1feead9. Renovate proposes newer digests (OIKOS-INV-01).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
 - laplace.yaml
+- nightly-sweep.yaml
 - ../../policies/cilium/laplace
 images:
 - name: ghcr.io/krasforge/laplace-runner
-  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  digest: sha256:32268247465b65c8e6131f6cdc37cba8edb09d1d78f20010a651895c58c85c10

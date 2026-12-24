@@ -1,0 +1,102 @@
+# Every night: thousands of fault schedules against the oracles (KrasForge/Laplace, aether/nightly.py). It is
+# shaped like the self-test: /dev/kvm from the device plugin, nothing privileged. A night that finds something
+# ends as a failed job; its log names the files in the bucket laplace-failures.
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: laplace-sweep
+  namespace: laplace
+  annotations:
+    argocd.argoproj.io/sync-wave: '0'
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: openbao
+  target:
+    name: laplace-sweep
+  data:
+  - secretKey: LAPLACE_S3_KEY_ID
+    remoteRef: {key: infra/oikos/garage-laplace, property: access_key}
+  - secretKey: LAPLACE_S3_SECRET
+    remoteRef: {key: infra/oikos/garage-laplace, property: secret_key}
+
+---
+# Every night: thousands of fault schedules against the oracles, and a search from deep states. What
+# breaks a rule lies in Garage as a handful of faults with a recording, and the job fails.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: laplace-sweep
+  namespace: laplace
+spec:
+  schedule: 10 3 * * *
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app: laplace-sweep
+        spec:
+          restartPolicy: Never
+          nodeSelector:
+            oikos.io/kvm: 'true'
+          enableServiceLinks: false
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+          - name: sweep
+            image: ghcr.io/krasforge/laplace-runner
+            command:
+            - /opt/laplace/tools/laplace-sim
+            - nightly
+            - /opt/laplace/deploy/nightly.json
+            - --out=/tmp/found
+            - --jobs=2
+            env:
+            - name: QEMU_ACCEL
+              value: kvm
+            - name: PYTHONDONTWRITEBYTECODE
+              value: '1'
+            - name: LAPLACE_S3_ENDPOINT
+              value: http://garage.garage.svc:3900
+            - name: LAPLACE_S3_REGION
+              value: us-east-1
+            - name: LAPLACE_S3_BUCKET
+              value: laplace-failures
+            envFrom:
+            - secretRef:
+                name: laplace-sweep
+            resources:
+              requests:
+                cpu: '2'
+                memory: 3Gi
+                devices.kubevirt.io/kvm: '1'
+              limits:
+                memory: 3Gi
+                devices.kubevirt.io/kvm: '1'
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              runAsNonRoot: true
+              capabilities:
+                drop:
+                - ALL
+              seccompProfile:
+                type: RuntimeDefault
+            volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          volumes:
+          - name: tmp
+            emptyDir: {}

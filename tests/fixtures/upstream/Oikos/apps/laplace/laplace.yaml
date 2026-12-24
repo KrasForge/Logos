@@ -160,7 +160,13 @@ spec:
           mountPath: /etc/laplace/ca
         - name: token
           mountPath: /etc/laplace/token
+        # Long answers wait here until the client has read them.
+        - name: gateway-tmp
+          mountPath: /tmp
       volumes:
+      - name: gateway-tmp
+        emptyDir:
+          sizeLimit: 256Mi
       - name: tmp
         emptyDir: {}
       - name: tls

@@ -1,5 +1,4 @@
-# Image digests are placeholders until the app's CI signs and publishes to GHCR; Renovate
-# then proposes the real digest here (OIKOS-INV-01). verify-images refuses the placeholder.
+# The signed image of KrasForge/Noesis 5182090. Renovate proposes newer digests (OIKOS-INV-01).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
@@ -12,9 +11,16 @@ configMapGenerator:
   - mcp-tokens.json
   - api-keys.json
   - delivery.json
+- name: noesis-lakehouse
+  namespace: noesis
+  files:
+  - lakehouse.py
 generatorOptions:
   # External Secrets reads this ConfigMap by its fixed name.
   disableNameSuffixHash: true
 images:
 - name: ghcr.io/krasforge/noesis
-  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  digest: sha256:700362ba4f68f88346ce3f99cf9711152a019cb78ed6c4e59073b1fa126c159b
+# For the copy of the lakehouse; the same image as apps/metron.
+- name: ghcr.io/krasforge/metron
+  digest: sha256:1a80703bf21fae922db195e61067ae864ef94b925c67e89eedfe03fabf341d8b

@@ -1,0 +1,158 @@
+# The public garden: the static site that Modulo compiles from the notes marked public_garden, on an
+# address of its own. It holds no credential, can open no connection, and only the gateway reaches it.
+# scripts/publish-garden.sh brings a site in.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: garden
+  labels:
+    oikos.io/mesh: mtls
+    oikos.io/tier: apps
+    pod-security.kubernetes.io/enforce: restricted
+
+---
+# Modulo can compile the site again at any time, so nothing backs it up.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: garden-site
+  namespace: garden
+spec:
+  accessModes:
+  - ReadWriteOnce
+  storageClassName: local-nvme
+  resources:
+    requests:
+      storage: 1Gi
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: garden
+  namespace: garden
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: garden
+  template:
+    metadata:
+      labels:
+        app: garden
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: web
+        image: ghcr.io/krasforge/modulo-frontend
+        command: [nginx, -c, /etc/garden/nginx.conf, -g, daemon off;]
+        ports:
+        - containerPort: 8080
+          name: http
+        readinessProbe:
+          httpGet: &id001
+            path: /
+            port: 8081
+        livenessProbe:
+          httpGet: *id001
+          periodSeconds: 30
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 64Mi
+        securityContext: &id002
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          runAsNonRoot: true
+          capabilities:
+            drop:
+            - ALL
+          seccompProfile:
+            type: RuntimeDefault
+        volumeMounts:
+        - name: site
+          mountPath: /site
+          readOnly: true
+        - name: config
+          mountPath: /etc/garden
+          readOnly: true
+        - name: tmp
+          mountPath: /tmp
+      # Waits for scripts/publish-garden.sh. The web server itself cannot change the site.
+      - name: receiver
+        image: ghcr.io/krasforge/modulo-frontend
+        command: [sh, -c, 'trap "exit 0" TERM; while :; do sleep 3600 & wait $!; done']
+        resources:
+          requests:
+            cpu: 5m
+            memory: 16Mi
+          limits:
+            memory: 64Mi
+        securityContext: *id002
+        volumeMounts:
+        - name: site
+          mountPath: /site
+        - name: config
+          mountPath: /etc/garden
+          readOnly: true
+        - name: receiver-tmp
+          mountPath: /tmp
+      volumes:
+      - name: site
+        persistentVolumeClaim:
+          claimName: garden-site
+      - name: config
+        configMap:
+          name: garden
+      - name: tmp
+        emptyDir: {}
+      - name: receiver-tmp
+        emptyDir: {}
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: garden
+  namespace: garden
+spec:
+  selector:
+    app: garden
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8080
+
+---
+# The listener `garden` takes routes from this namespace only, and this namespace has no other listener:
+# the garden cannot answer under Modulo's name.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: garden
+  namespace: garden
+  annotations:
+    argocd.argoproj.io/sync-wave: '1'
+spec:
+  parentRefs:
+  - name: public
+    namespace: envoy-gateway-system
+    sectionName: garden
+  hostnames:
+  - garden.oikos.example
+  rules:
+  - backendRefs:
+    - name: garden
+      port: 80
