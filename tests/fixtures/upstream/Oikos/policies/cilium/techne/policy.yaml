@@ -63,6 +63,13 @@ spec:
         protocol: TCP
   - toEndpoints:
     - matchLabels:
+        k8s:io.kubernetes.pod.namespace: audit-core
+    toPorts:
+    - ports:
+      - port: '8350'
+        protocol: TCP
+  - toEndpoints:
+    - matchLabels:
         k8s:io.kubernetes.pod.namespace: chora
     toPorts:
     - ports:
@@ -92,7 +99,7 @@ spec:
       - port: '1236'
         protocol: TCP
   - toFQDNs:
-    - matchName: api.anthropic.com
+    - matchName: generativelanguage.googleapis.com
     toPorts:
     - ports:
       - port: '443'

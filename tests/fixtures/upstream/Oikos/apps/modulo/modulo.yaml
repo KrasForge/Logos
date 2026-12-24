@@ -168,10 +168,28 @@ spec:
   instances: 2
   imageName: ghcr.io/cloudnative-pg/postgresql:16.11-standard-trixie@sha256:ea1883e8c70b548894f5c244b9bea26f18026cb1d568a3e99d4f7c9b5c4b6e4a
   primaryUpdateStrategy: unsupervised
+  # After a crash the second instance waits until the lease of the first has expired; with the default of
+  # 15 s, writes stopped for 21 s. A primary that can reach neither the API server nor the other instance
+  # has to stop before that: renewDeadline + retryPeriod + requestTimeout stay below leaseDuration.
+  primaryLease:
+    leaseDurationSeconds: 4
+    renewDeadlineSeconds: 2
+    retryPeriodSeconds: 1
+  probes:
+    liveness:
+      isolationCheck:
+        requestTimeout: 500
+        connectionTimeout: 500
   storage:
     size: 50Gi
     storageClass: local-nvme
   postgresql:
+    # A commit waits for the second instance, so a failover loses nothing. Without a second instance
+    # writes go on.
+    synchronous:
+      method: any
+      number: 1
+      dataDurability: preferred
     parameters:
       max_connections: '200'
   bootstrap:
@@ -279,6 +297,12 @@ spec:
         # Modulo refuses executors it does not know. "harness" is Techne's (apps/praxis/host.toml).
         - name: MODULO_PRAXIS_EXECUTORFEATURES_HARNESS
           value: cancel,streaming
+        # Alerts become cards in the inbox of one account. Set the subject (`sub`) that Authelia gives the
+        # owner; while it is empty, nobody gets them.
+        - name: MODULO_INBOX_ALERTMANAGER_URL
+          value: http://alertmanager.observability.svc:9093
+        - name: MODULO_INBOX_REVIEWER_SUBJECT
+          value: ''
         - name: MODULO_PRAXIS_URL
           value: https://praxis.praxis.svc:8443
         - name: MODULO_PRAXIS_CA_FILE

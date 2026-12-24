@@ -1,6 +1,7 @@
-# Chora (OIKOS-018): `chora serve` on :8200, which measures and simulates building layouts: MCP tools for
+# Chora 2 (OIKOS-018): `chora serve` on :8200, which simulates systems, graphs and fields: MCP tools for
 # Techne's workers and a validator for Praxis. Mesa draws in software (EGL without a surface), so it needs
 # no GPU, and everything it reads is on its volume: the pod has no way out at all (policies/cilium/chora).
+# Receipts of version 1 (chora.receipt-v1, building layouts) are checked with its image, see docs/operations/key-rotation.md.
 #
 # One replica at most: it owns the files of its volume.
 apiVersion: v1
@@ -13,8 +14,8 @@ metadata:
     pod-security.kubernetes.io/enforce: restricted
 
 ---
-# An operator puts layouts, scenarios and cited evidence (Noesis' spatial_civic export) here. Chora adds
-# scenes, runs and pictures under .chora and .praxis, which can be made again.
+# An operator puts models, drawings, worker pools and boards here. Chora adds runs, pictures and cards of
+# failures under .chora and .praxis, which can be made again.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -195,8 +196,8 @@ spec:
       - name: chora
         image: ghcr.io/krasforge/chora
         args:
-        - --workspace=/work
         - serve
+        - --workspace=/work
         - --host=0.0.0.0
         - --health-port=8201
         - --tokens=/etc/chora/clients/tokens.json
@@ -207,6 +208,9 @@ spec:
         env:
         - name: CHORA_SIGNING_KEY
           value: /etc/chora/clients/key.pem
+        # A sweep that needs more is refused before it starts, and there is one job for each GiB.
+        - name: CHORA_MEMORY_MB
+          value: '1024'
         ports:
         - containerPort: 8200
           name: mcp
@@ -215,9 +219,9 @@ spec:
         resources:
           requests:
             cpu: '1'
-            memory: 4Gi
+            memory: 1536Mi
           limits:
-            memory: 4Gi
+            memory: 1536Mi
         readinessProbe:
           httpGet: &health
             path: /healthz

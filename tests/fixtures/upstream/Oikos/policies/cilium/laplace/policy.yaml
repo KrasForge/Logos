@@ -53,3 +53,26 @@ spec:
         protocol: TCP
       - port: '4318'
         protocol: TCP
+
+---
+# Only the nightly sweep may reach Garage.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: laplace-sweep
+  namespace: laplace
+  annotations:
+    oikos.io/why: 'the nightly sweep delivers what it finds to Garage'
+spec:
+  endpointSelector:
+    matchLabels:
+      app: laplace-sweep
+  egress:
+  - toEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: garage
+        k8s:app.kubernetes.io/name: garage
+    toPorts:
+    - ports:
+      - port: '3900'
+        protocol: TCP

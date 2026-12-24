@@ -38,10 +38,10 @@ spec:
     remoteRef:
       key: apis/praxis
       property: PRAXIS_HARNESS_KERNEL_TOKEN
-  - secretKey: ANTHROPIC_API_KEY
+  - secretKey: GEMINI_API_KEY
     remoteRef:
-      key: apis/anthropic
-      property: ANTHROPIC_API_KEY
+      key: apis/gemini
+      property: GEMINI_API_KEY
   - secretKey: NOESIS_MCP_TOKEN
     remoteRef:
       key: apis/noesis

@@ -26,6 +26,7 @@ DARK_PEERS = {
     "logos": {"praxis", "techne", "modulo"},
     "morphe": {"praxis", "techne"},
     "chora": {"praxis", "techne"},
+    "audit-core": {"techne", "modulo"},
 }
 
 
@@ -44,6 +45,8 @@ MAY_CONNECT = {
     "logos": {"praxis", "techne", "modulo"},
     "morphe": {"praxis", "techne"},
     "chora": {"praxis", "techne"},
+    "audit-core": {"techne", "modulo"},  # it runs hostile repositories
+    "garden": {"envoy-gateway-system"},  # the public site
 }
 # Who may reach Modulo's web port: only through the gateway, where OPA decides; the release gate
 # calls the canary directly and Modulo checks its token like any other.
@@ -52,7 +55,7 @@ MODULO_WEB = {"modulo", "envoy-gateway-system", "release-gates"}
 NOESIS_PLAIN = {"noesis", "modulo", "observability", "tailscale"}
 # Applications that may open connections to the internet, and to which ports.
 INTERNET = {"modulo": {80, 443}, "noesis": {80, 443}, "metron": {80, 443}}
-TECHNE_INTERNET = "api.anthropic.com"
+TECHNE_INTERNET = "generativelanguage.googleapis.com"
 
 
 def applications(root, sources):
@@ -117,7 +120,8 @@ def statements(f, open_, apps):
         ("Techne reaches Metron over MCP", z3.And(open_, pod(source, {"techne"}), pod(destination, {"metron"}), f.port == 8150)),
         ("Techne reaches its model provider", z3.And(open_, pod(source, {"techne"}), to_world)),
     ]
-    for app, port, callers in (("logos", 8300, ("praxis", "techne", "modulo")), ("morphe", 8250, ("praxis", "techne")), ("chora", 8200, ("praxis", "techne"))):
+    for app, port, callers in (("logos", 8300, ("praxis", "techne", "modulo")), ("morphe", 8250, ("praxis", "techne")), ("chora", 8200, ("praxis", "techne")),
+                               ("audit-core", 8350, ("techne", "modulo")), ("garden", 8080, ("envoy-gateway-system",))):
         if app not in apps:
             continue
         name = app.capitalize()

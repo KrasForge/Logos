@@ -1,0 +1,23 @@
+# Default deny in both directions; only the flow below.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: garden
+  namespace: garden
+  annotations:
+    oikos.io/why: 'the public garden: the gateway asks it for pages, and it opens no connection itself'
+spec:
+  endpointSelector: {}
+  enableDefaultDeny:
+    ingress: true
+    egress: true
+  ingress:
+  - fromEndpoints:
+    - matchLabels:
+        k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+    toPorts:
+    - ports:
+      - port: '8080'
+        protocol: TCP
+  # Nothing: no DNS, no telemetry, no other pod, no internet.
+  egress: []
