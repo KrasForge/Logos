@@ -31,6 +31,13 @@ ALL = {
     "verify_steganos_attestation",
     "check_contract_drift",
     "read_result",
+    "check_design_model",
+    "solve_mitigation_cutset",
+    "evaluate_facts_taint",
+    "verify_tenant_rls",
+    "synthesize_guard_witness",
+    "discharge_bounded_invariant",
+    "solve_monitor_placement",
 }
 TOKEN, WEAK = "a" * 40, "b" * 40
 
@@ -77,6 +84,49 @@ def test_every_tool_answers(ask):
         },
     })["status"] == "PROVEN_UNBOUNDED"
     assert ask("check_contract_drift", run=False)["freshness"] == "UNCHECKED"
+    assert ask("check_design_model", model=fixture("model_turnstile.json"))["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "solve_mitigation_cutset",
+        attack_graph={"name": "m", "paths": [{"id": "p1", "elements": ["fix_auth"]}]},
+    )["result"]["picked"] == ["fix_auth"]
+    assert ask(
+        "evaluate_facts_taint",
+        facts={
+            "entrypoints": [["api_get"]],
+            "call_edges": [["api_get", "db_exec"]],
+            "dataflow_edges": [["api_get", "db_exec"]],
+            "external_sinks": [["db_exec", "sql"]],
+            "authz_predicates": [],
+        },
+        run_souffle=False,
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "verify_tenant_rls",
+        queries=["SELECT * FROM items WHERE owner_id = :ctx"],
+    )["status"] == "PROVEN_UNBOUNDED"
+    assert ask(
+        "synthesize_guard_witness",
+        predicate_spec={
+            "name": "g",
+            "inputs": {"x": {"type": "int", "min": 0, "max": 100}},
+            "guards": [{"kind": "branch", "expr": {"op": "==", "args": [{"var": "x"}, 42]}}],
+        },
+    )["result"]["witness"] == {"x": 42}
+    assert ask(
+        "discharge_bounded_invariant",
+        kernel_spec={
+            "name": "k",
+            "bound": 2,
+            "state": {"c": {"type": "u8"}},
+            "init": {"op": "==", "args": [{"var": "c"}, 0]},
+            "transitions": [{"name": "inc", "guard": {"op": "<", "args": [{"var": "c"}, 5]}, "updates": {"c": {"op": "+", "args": [{"var": "c"}, 1]}}}],
+        },
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "solve_monitor_placement",
+        monitors=[{"id": "m1", "covered_threats": ["t1"], "costs": {"latency_ms": 2}, "dry_run": {"tp_rate": 1.0, "fp_count": 0}}],
+        budget={"latency_ms": 5},
+    )["result"]["picked"] == ["m1"]
 
 
 @pytest.mark.tool("lean", "tlc")

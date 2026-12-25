@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import drift
+from .. import assurance, drift
 from ..catalog import Catalog, check_document
 from ..contracts import DATALOG, MODEL, OPT, STEGANOS, LogosError, canonical, digest
 from ..counterexample import export
@@ -168,6 +168,75 @@ def read_result(service: Service, given: dict[str, Any]) -> dict[str, Any]:
     return {"text": part, "offset": start, "length": len(text), "next": after if after < len(text) else None}
 
 
+def design_model_check(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return assurance.check_design_model(
+        given["model"],
+        require_target_reachable=given.get("require_target_reachable", True),
+        require_non_tautological=given.get("require_non_tautological", True),
+        require_properties=given.get("require_properties", True),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def mitigation_cutset_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return assurance.mitigation_cutset(
+        given["attack_graph"],
+        name=given.get("name"),
+        exact_limit=given.get("exact_limit"),
+        use_clingo=given.get("use_clingo", True),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def facts_taint_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return assurance.evaluate_facts_taint(
+        given["facts"],
+        name=given.get("name", "facts_taint_reachability"),
+        rules=given.get("rules", assurance.DEFAULT_TAINT_RULES),
+        outputs=given.get("outputs", assurance.taint.DEFAULT_OUTPUTS),
+        run_souffle=given.get("run_souffle", True),
+        fail_on_unguarded=given.get("fail_on_unguarded", False),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def tenant_rls_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return assurance.verify_tenant_rls_queries(
+        given["queries"],
+        name=given.get("name", "tenant_rls_queries"),
+        owner_column=given.get("owner_column"),
+        ctx_param=given.get("ctx_param"),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def guard_witness_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return assurance.synthesize_guard_witness(
+        given["predicate_spec"],
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def bounded_invariant_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return assurance.discharge_bounded_invariant(
+        given["kernel_spec"],
+        bound=given.get("bound"),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def monitor_placement_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return assurance.solve_monitor_placement(
+        given["monitors"],
+        given["budget"],
+        name=given.get("name", "monitor_placement"),
+        threat_weights=given.get("threat_weights"),
+        allow_partial=given.get("allow_partial", False),
+        use_clingo=given.get("use_clingo", True),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
 TOOLS = {tool.name: tool for tool in (
     Tool("run_model_check", PROVE,
          "Check a state machine: every reachable state is explored, and a violated property comes with a shortest run that violates it. "
@@ -203,6 +272,46 @@ TOOLS = {tool.name: tool for tool in (
          "Read a result that was too long, by its digest, page by page. With `export`, a counterexample is turned into a pytest module, a fault "
          "transcript for Laplace, a scaffold for audit-core, or readable text.",
          _object({"digest": {"type": "string"}, "offset": {"type": "integer", "minimum": 0}, "export": {"enum": sorted(export.FORMATS)}}, ("digest",)), read_result),
+    Tool("check_design_model", PROVE,
+         "Verify a lifecycle/design model (logos.model-v1) with strict vacuity detection, failing with VACUOUS_SPEC_ERROR on unreachable initial/target "
+         "states, tautological self-loop-only transitions, empty properties, or deadlocks.",
+         _object({"model": {"type": "object"}, "require_target_reachable": {"type": "boolean"}, "require_non_tautological": {"type": "boolean"},
+                  "require_properties": {"type": "boolean"}, "seconds": SECONDS}, ("model",)), design_model_check),
+    Tool("solve_mitigation_cutset", CHECK,
+         "Compute a minimal chokepoint remediation set over a multi-language attack graph using Clingo with a deterministic exact hitting-set fallback.",
+         _object({"attack_graph": {"type": "object"}, "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "exact_limit": {"type": "integer", "minimum": 0}, "use_clingo": {"type": "boolean"}, "seconds": SECONDS},
+                 ("attack_graph",)), mitigation_cutset_tool),
+    Tool("evaluate_facts_taint", CHECK,
+         "Evaluate stratified Datalog taint and call-reachability queries over normalized fact tables (call_edges, dataflow_edges, entrypoints, "
+         "external_sinks, authz_predicates) with Soufflé cross-check.",
+         _object({"facts": {"type": "object"}, "name": {"type": "string", "minLength": 1, "maxLength": 100}, "rules": TEXT,
+                  "outputs": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+                  "run_souffle": {"type": "boolean"}, "fail_on_unguarded": {"type": "boolean"}, "seconds": SECONDS},
+                 ("facts",)), facts_taint_tool),
+    Tool("verify_tenant_rls", PROVE,
+         "Prove with Z3 that every SQL/ORM repository query enforces tenant/owner isolation (tenant_id == ctx_tenant or owner_id == ctx_owner), "
+         "refuting violating queries with a concrete cross-tenant counterexample.",
+         _object({"queries": {"type": "array", "maxItems": 2000}, "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "owner_column": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "ctx_param": {"type": "string", "minLength": 1, "maxLength": 100}, "seconds": SECONDS},
+                 ("queries",)), tenant_rls_tool),
+    Tool("synthesize_guard_witness", PROVE,
+         "Synthesize concrete seed values satisfying blocking branch, magic-header, and checksum/CRC guard predicates via Z3.",
+         _object({"predicate_spec": {"type": "object"}, "seconds": SECONDS}, ("predicate_spec",)), guard_witness_tool),
+    Tool("discharge_bounded_invariant", PROVE,
+         "Run bounded Z3/SMT symbolic verification over a transition kernel to prove integer-overflow freedom, array-bounds safety, and state invariants.",
+         _object({"kernel_spec": {"type": "object"}, "bound": {"type": "integer", "minimum": 1, "maximum": 200}, "seconds": SECONDS},
+                 ("kernel_spec",)), bounded_invariant_tool),
+    Tool("solve_monitor_placement", CHECK,
+         "Select the highest-coverage subset of dry-run-verified monitors (tp == 100%, fp == 0) under explicit resource budgets using Clingo, "
+         "refusing unverified monitors fail-closed and tagging estimated costs transparently.",
+         _object({"monitors": {"type": "array", "maxItems": 2000, "items": {"type": "object"}},
+                  "budget": {"oneOf": [{"type": "object"}, {"type": "number", "minimum": 0}]},
+                  "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "threat_weights": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
+                  "allow_partial": {"type": "boolean"}, "use_clingo": {"type": "boolean"}, "seconds": SECONDS},
+                 ("monitors", "budget")), monitor_placement_tool),
 )}
 
 
