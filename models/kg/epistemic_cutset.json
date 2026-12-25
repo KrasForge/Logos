@@ -1,0 +1,31 @@
+{
+  "contract": "logos.opt-problem-v1",
+  "name": "kg_epistemic_cutset",
+  "kind": "cutset",
+  "paths": [
+    {
+      "id": "derivation_0001",
+      "elements": [
+        "merge:shell_a=shell_a_ltd",
+        "origin:cyprus_registry",
+        "origin:ofac_sdn"
+      ]
+    },
+    {
+      "id": "derivation_0002",
+      "elements": [
+        "merge:shell_a=shell_a_ltd",
+        "origin:eu_sanctions",
+        "origin:sec_10k"
+      ]
+    },
+    {
+      "id": "derivation_0003",
+      "elements": [
+        "merge:shell_a=shell_a_ltd",
+        "origin:ofac_sdn",
+        "origin:uk_companies_house"
+      ]
+    }
+  ]
+}

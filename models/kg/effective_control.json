@@ -1,0 +1,85 @@
+{
+  "contract": "logos.datalog-check-v1",
+  "name": "kg_effective_control",
+  "rules": "% Direct control from active (>= 50%) ownership or non-equity control edges.\nactive_control(C, T) :- ownership_edge(Id, C, T, Pct), ge(Pct, 50), not superseded(Id), not refuted(Id).\nactive_control(C, T) :- control_edge(Id, C, T), not superseded(Id), not refuted(Id).\n\n% Stratified transitive closure (terminates cleanly on cyclic ownership graphs).\neffective_control(C, T) :- active_control(C, T).\neffective_control(C, T) :- effective_control(C, M), active_control(M, T).\n\n% Circular cross-shareholding detection.\ncyclic_control(X) :- effective_control(X, X).\n\n% Sanctions exposure via effective control (excluding trivial self-pair).\nsanctions_exposed(Target, Controller) :- sanctioned(Controller), effective_control(Controller, Target), ne(Controller, Target).\n\n% Entity tainted directly by sanctions or via effective control.\ntainted_entity(E, E) :- sanctioned(E).\ntainted_entity(E, S) :- sanctions_exposed(E, S).\n\n% Transitive supply-chain dependency and exposure.\ndepends_trans(A, B) :- depends_on(A, B).\ndepends_trans(A, C) :- depends_trans(A, B), depends_on(B, C).\nsupply_chain_exposed(Consumer, Supplier, SanctionedOrigin) :- depends_trans(Consumer, Supplier), tainted_entity(Supplier, SanctionedOrigin).\n\n% Public procurement exposure.\nprocurement_exposed(Award, Recipient, SanctionedOrigin) :- procurement_award(Award, Recipient), tainted_entity(Recipient, SanctionedOrigin).\n",
+  "facts": {
+    "ownership_edge": [
+      ["e1", "shell_a", "shell_b", 60],
+      ["e2", "shell_b", "shell_c", 55],
+      ["e3", "shell_c", "shell_a", 51],
+      ["e5", "shell_c", "sub_vendor", 70],
+      ["e6", "ubo_sanctioned", "minority_co", 30],
+      ["e7", "ubo_sanctioned", "divested_co", 80],
+      ["e8", "ubo_sanctioned", "disputed_co", 90],
+      ["e9", "clean_holding", "clean_vendor", 100]
+    ],
+    "control_edge": [
+      ["e4", "ubo_sanctioned", "shell_a"]
+    ],
+    "superseded": [
+      ["e7"]
+    ],
+    "refuted": [
+      ["e8"]
+    ],
+    "sanctioned": [
+      ["ubo_sanctioned"]
+    ],
+    "depends_on": [
+      ["app_core", "lib_crypto"],
+      ["lib_crypto", "sub_vendor"],
+      ["app_core", "clean_vendor"]
+    ],
+    "procurement_award": [
+      ["award_2026_01", "sub_vendor"],
+      ["award_2026_02", "divested_co"],
+      ["award_2026_03", "clean_vendor"]
+    ]
+  },
+  "outputs": [
+    "effective_control",
+    "cyclic_control",
+    "sanctions_exposed",
+    "supply_chain_exposed",
+    "procurement_exposed"
+  ],
+  "expected": {
+    "effective_control": [
+      ["clean_holding", "clean_vendor"],
+      ["shell_a", "shell_a"],
+      ["shell_a", "shell_b"],
+      ["shell_a", "shell_c"],
+      ["shell_a", "sub_vendor"],
+      ["shell_b", "shell_a"],
+      ["shell_b", "shell_b"],
+      ["shell_b", "shell_c"],
+      ["shell_b", "sub_vendor"],
+      ["shell_c", "shell_a"],
+      ["shell_c", "shell_b"],
+      ["shell_c", "shell_c"],
+      ["shell_c", "sub_vendor"],
+      ["ubo_sanctioned", "shell_a"],
+      ["ubo_sanctioned", "shell_b"],
+      ["ubo_sanctioned", "shell_c"],
+      ["ubo_sanctioned", "sub_vendor"]
+    ],
+    "cyclic_control": [
+      ["shell_a"],
+      ["shell_b"],
+      ["shell_c"]
+    ],
+    "sanctions_exposed": [
+      ["shell_a", "ubo_sanctioned"],
+      ["shell_b", "ubo_sanctioned"],
+      ["shell_c", "ubo_sanctioned"],
+      ["sub_vendor", "ubo_sanctioned"]
+    ],
+    "supply_chain_exposed": [
+      ["app_core", "sub_vendor", "ubo_sanctioned"],
+      ["lib_crypto", "sub_vendor", "ubo_sanctioned"]
+    ],
+    "procurement_exposed": [
+      ["award_2026_01", "sub_vendor", "ubo_sanctioned"]
+    ]
+  }
+}
