@@ -1,6 +1,9 @@
+import subprocess
+
 import pytest
 from conftest import ROOT, claims
 
+from logos import toolchain
 from logos.contracts import LogosError
 from logos.runners import lean, process
 
@@ -45,5 +48,30 @@ def test_text_of_a_client_needs_the_sandbox(monkeypatch):
 
 def test_gathering():
     assert list(lean.gather(ROOT / "models/praxis/ChildDelegation.lean")) == ["ChildDelegation"]
+    assert list(lean.gather(ROOT / "models/praxis/HashChainConservation.lean")) == ["HashChainConservation"]
     with pytest.raises(LogosError):
         lean.gather(ROOT / "models/praxis/Nothing.lean")
+
+
+def test_prebuilt_mathlib_olean_cache_is_loaded_and_audited(tmp_path, monkeypatch):
+    cache = tmp_path / "mathlib_cache"
+    (cache / "Mathlib").mkdir(parents=True)
+    lean_bin = toolchain.find("lean")
+    good_src = cache / "Mathlib" / "Demo.lean"
+    good_src.write_text("namespace MathlibDemo\ndef inc (n : Nat) : Nat := n + 1\ntheorem inc_zero : inc 0 = 1 := rfl\nend MathlibDemo\n", encoding="utf-8")
+    subprocess.run([lean_bin, "-o", cache / "Mathlib" / "Demo.olean", good_src], check=True, cwd=cache)
+    good_src.unlink()  # prove the cache works from .olean alone, without source files
+    monkeypatch.setenv("LOGOS_MATHLIB", str(cache))
+    assert lean.mathlib_available()
+
+    ok = lean.run("M", {"M": "import Mathlib.Demo\ntheorem uses_cache : MathlibDemo.inc 0 = 1 := MathlibDemo.inc_zero"})
+    assert ok["status"] == "PROVEN_UNBOUNDED" and claims(ok)["uses_cache"] == "PROVEN_UNBOUNDED"
+
+    # A hidden sorry inside a pre-built cached .olean library must still fail the transitive axiom auditor.
+    bad_src = cache / "Mathlib" / "Sneaky.lean"
+    bad_src.write_text("theorem sneaky : 1 = 2 := by sorry\n", encoding="utf-8")
+    subprocess.run([lean_bin, "-o", cache / "Mathlib" / "Sneaky.olean", bad_src], check=True, cwd=cache)
+    bad_src.unlink()
+    refuted = lean.run("M", {"M": "import Mathlib.Sneaky\ntheorem derived : 1 = 2 := sneaky"})
+    assert (refuted["status"], refuted["error"]["code"]) == ("REFUTED", "UNPROVEN_AXIOM")
+    assert "sorryAx" in str(refuted)

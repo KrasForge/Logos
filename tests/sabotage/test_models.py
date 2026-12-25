@@ -80,6 +80,27 @@ def test_the_delegation_lattice_is_proven():
 
 
 @pytest.mark.tool("lean")
+def test_hash_chain_conservation_is_proven():
+    found = lean.run_file(MODELS / "praxis/HashChainConservation.lean")
+    assert (found["status"], found["bounds"]) == ("PROVEN_UNBOUNDED", None)
+    assert {
+        f"HashChain.{n}"
+        for n in ("chainHead_injective", "tamper_changes_head", "ledger_conserves_balance", "same_head_conserves_history_and_balance", "nonempty_chain_witness")
+    } <= claims(found).keys()
+
+
+@pytest.mark.tool("lean")
+def test_hash_chain_conservation_rejects_sorry(tmp_path):
+    text = (MODELS / "praxis/HashChainConservation.lean").read_text()
+    proof = "exact ⟨hhist, hbal⟩"
+    assert proof in text
+    (tmp_path / "HashChainConservation.lean").write_text(text.replace(proof, "sorry"))
+    found = lean.run_file(tmp_path / "HashChainConservation.lean")
+    assert (found["status"], found["error"]["code"]) == ("REFUTED", "UNPROVEN_AXIOM")
+    assert "sorryAx" in str(found)
+
+
+@pytest.mark.tool("lean")
 def test_a_hidden_sorry_shows(tmp_path):
     text = (MODELS / "praxis/ChildDelegation.lean").read_text()
     proof = "fun c h => ⟨c, h, le_refl c⟩"

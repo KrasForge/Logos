@@ -7,7 +7,7 @@ name = "logos-verify"
 version = "0.1.0"
 description = "Formal verification, declarative solver and counterexample engine"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = ["jsonschema>=4.23,<5", "z3-solver==5.5.0.0", "clingo==5.8.3", "pyyaml>=6,<7"]
 
 [project.optional-dependencies]
@@ -31,7 +31,7 @@ markers = ["integration: needs a checkout of another repository", "tool(*names):
 
 [tool.ruff]
 line-length = 120
-target-version = "py311"
+target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "S", "SIM"]
 ignore = ["S105", "S603", "S607", "S101", "E501"]

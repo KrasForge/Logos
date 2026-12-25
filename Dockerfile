@@ -7,14 +7,41 @@ RUN apt-get update \
 ENV PYTHONDONTWRITEBYTECODE=1 LOGOS_TOOLCHAIN=/opt/logos/toolchain
 
 # Each download is checked against the digest in toolchain.lock.json.
-FROM base AS toolchain
+FROM base AS toolchain-raw
 COPY toolchain.lock.json /build/
 COPY src/logos/toolchain.py src/logos/contracts.py src/logos/__init__.py /build/src/logos/
 COPY schemas /build/schemas
 RUN pip install --no-cache-dir "jsonschema>=4.23,<5" \
- && cd /build && PYTHONPATH=src python -c "from logos import toolchain; toolchain.install()" \
- # Lean checks proofs here and compiles nothing: without its C compiler, linker, static libraries, build tool and sources.
- && cd "$LOGOS_TOOLCHAIN"/lean-*/lean-*-linux \
+ && cd /build && PYTHONPATH=src python -c "from logos import toolchain; toolchain.install()"
+
+# LOGOS-010: pre-built Lean Mathlib .olean caches fetched via Lake cache and packaged without Lake/git/sources.
+# Pass --build-arg INCLUDE_MATHLIB=0 for a slim image without Mathlib.
+FROM toolchain-raw AS mathlib
+ARG INCLUDE_MATHLIB=1
+ARG MATHLIB_REF=v4.37.1
+RUN mkdir -p /opt/logos/mathlib/lib/lean \
+ && if [ "$INCLUDE_MATHLIB" = "1" ]; then \
+      apt-get update \
+      && apt-get install -y --no-install-recommends ca-certificates curl git \
+      && rm -rf /var/lib/apt/lists/* \
+      && LEAN_BIN="$(dirname "$(ls "$LOGOS_TOOLCHAIN"/lean-*/lean-*-linux/bin/lean)")" \
+      && export PATH="$LEAN_BIN:$PATH" \
+      && mkdir -p /tmp/mathlib-cache && cd /tmp/mathlib-cache \
+      && printf 'name = "logos_mathlib_cache"\n[[require]]\nname = "mathlib"\ngit = "https://github.com/leanprover-community/mathlib4.git"\nrev = "%s"\n' "$MATHLIB_REF" > lakefile.toml \
+      && lake update mathlib \
+      && lake exe cache get \
+      && for dir in .lake/packages/*/build/lib/lean .lake/build/lib/lean; do \
+           if [ -d "$dir" ]; then \
+             (cd "$dir" && find . -type f \( -name '*.olean' -o -name '*.olean.private' -o -name '*.olean.server' \) -exec cp --parents {} /opt/logos/mathlib/lib/lean/ \;); \
+           fi; \
+         done \
+      && rm -rf /tmp/mathlib-cache; \
+    fi
+
+FROM toolchain-raw AS toolchain
+COPY --from=mathlib /opt/logos/mathlib "$LOGOS_TOOLCHAIN"/mathlib
+# Lean checks proofs here and compiles nothing: without its C compiler, linker, static libraries, build tool and sources.
+RUN cd "$LOGOS_TOOLCHAIN"/lean-*/lean-*-linux \
  && find . -name '*.a' -delete \
  && find bin -type f ! -name lean ! -name leanchecker -delete && find bin -xtype l -delete \
  && rm -rf src share include lib/lean/Lake lib/lean/Lake.* lib/libclang* lib/libLLVM* lib/clang lib/glibc \
@@ -48,7 +75,7 @@ RUN rm /usr/local/bin/uv && apt-get purge -y --auto-remove binutils zstd >/dev/n
 COPY --from=toolchain /opt/logos/toolchain toolchain
 COPY models models
 COPY --from=receipts /opt/logos/receipts receipts
-ENV PATH=/opt/logos/.venv/bin:$PATH LOGOS_ROOT=/opt/logos LOGOS_RECEIPTS=/opt/logos/receipts HOME=/tmp
+ENV PATH=/opt/logos/.venv/bin:$PATH LOGOS_ROOT=/opt/logos LOGOS_RECEIPTS=/opt/logos/receipts LOGOS_MATHLIB=/opt/logos/toolchain/mathlib/lib/lean HOME=/tmp
 RUN useradd --uid 1000 --no-create-home logos
 USER 1000:1000
 WORKDIR /tmp

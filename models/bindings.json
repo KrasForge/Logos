@@ -41,6 +41,22 @@
       ]
     },
     {
+      "id": "HashChainConservation",
+      "proof": {
+        "models/praxis/HashChainConservation.lean": "sha256:a4f93b64d9633a235fd47820f3c3d643294819fdf805bc08daecb58789149b8c"
+      },
+      "upstream": [
+        {
+          "repo": "Praxis",
+          "commit": "67300de7d835fd252e8d5adb549ebb5f29319979",
+          "files": {
+            "src/praxis/storage/integrity.py": "sha256:3e6ed905dbb5740f9606c09b1bf672818da8ab75b155156f9fc75eb13b6eb9f9",
+            "src/praxis/storage/journal.py": "sha256:ce44ded9734eef180c7b5ed2f0c6a35b4c6f3832453c924f17e684f16637cbf8"
+          }
+        }
+      ]
+    },
+    {
       "id": "WapAtomicCommit",
       "proof": {
         "models/metron/WapAtomicCommit.tla": "sha256:df45ba9b6ce8f90b546ee84c47e9a669aa7748ddf87b4367e96cf5b93f5f03fd",

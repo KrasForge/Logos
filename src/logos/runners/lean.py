@@ -18,15 +18,45 @@ from .process import Limits
 
 #: What Lean's own library is built on. ``sorryAx``, ``Lean.trustCompiler`` and anything self-made are not in here.
 ACCEPTED = frozenset({"propext", "Classical.choice", "Quot.sound"})
-#: Modules that come with Lean. Any other import has to be given.
+#: Modules that come with Lean. Any other import has to be given or live in a pre-built library cache.
 SHIPPED = ("Init", "Std", "Lean")
 _IMPORT = re.compile(r"^\s*(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?(.+?)\s*$", re.M)
 _NAME = re.compile(r"[A-Za-z_]\w*(\.[A-Za-z_]\w*)*")
 
 
-def _imports(source: str) -> list[str]:
+def mathlib_paths() -> list[Path]:
+    """Pre-built Lean library ``.olean`` cache directories (``LOGOS_MATHLIB`` or ``$LOGOS_TOOLCHAIN/mathlib/lib/lean``)."""
+    raw = os.environ.get("LOGOS_MATHLIB")
+    candidates = [Path(p) for p in raw.split(os.pathsep) if p] if raw else [toolchain.home() / "mathlib" / "lib" / "lean", toolchain.home() / "mathlib"]
+    found: list[Path] = []
+    for path in candidates:
+        resolved = path.resolve()
+        if resolved.is_dir() and resolved not in found:
+            found.append(resolved)
+    return found
+
+
+def _library_roots(libs: list[Path] | None = None) -> set[str]:
+    """Top-level Lean namespaces provided by Lean itself or pre-built ``.olean`` caches."""
+    roots = set(SHIPPED)
+    for directory in libs if libs is not None else mathlib_paths():
+        for entry in directory.iterdir():
+            if entry.suffix == ".olean":
+                roots.add(entry.stem)
+            elif entry.is_dir() and any(entry.rglob("*.olean")):
+                roots.add(entry.name)
+    return roots
+
+
+def mathlib_available() -> bool:
+    """Whether pre-built Mathlib ``.olean`` caches are present in the configured Lean library path."""
+    return "Mathlib" in _library_roots()
+
+
+def _imports(source: str, roots: set[str] | None = None) -> list[str]:
+    known = roots if roots is not None else _library_roots()
     plain = re.sub(r"/-.*?-/", " ", source, flags=re.S)
-    return [n for line in _IMPORT.findall(re.sub(r"--.*", "", plain)) for n in line.split() if n.split(".")[0] not in SHIPPED]
+    return [n for line in _IMPORT.findall(re.sub(r"--.*", "", plain)) for n in line.split() if n.split(".")[0] not in known]
 
 
 def gather(path: Path) -> dict[str, str]:
@@ -42,14 +72,14 @@ def gather(path: Path) -> dict[str, str]:
     return found
 
 
-def _ordered(modules: dict[str, str]) -> list[str]:
+def _ordered(modules: dict[str, str], roots: set[str] | None = None) -> list[str]:
     done: list[str] = []
 
     def visit(name: str, above: tuple[str, ...]) -> None:
         if name in above or name not in modules:
             raise LogosError("INVALID_DOCUMENT", f"the import of {name} {'is circular' if name in above else 'is missing'}")
         if name not in done:
-            for needed in _imports(modules[name]):
+            for needed in _imports(modules[name], roots):
                 visit(needed, (*above, name))
             done.append(name)
 
@@ -79,14 +109,17 @@ def check(main: str, modules: dict[str, str], limits: Limits) -> Outcome:
     if main not in modules or any(not _NAME.fullmatch(n) or n.split(".")[0] in SHIPPED for n in modules):
         raise LogosError("INVALID_DOCUMENT", "the module names are not usable")
     lean = toolchain.find("lean")
-    order = _ordered(modules)
+    libs = mathlib_paths()
+    roots = _library_roots(libs)
+    order = _ordered(modules, roots)
     with tempfile.TemporaryDirectory(prefix="logos-lean-") as directory:
         work = Path(directory).resolve()
-        env = {"LEAN_PATH": str(work), "HOME": str(work), "PATH": f"{lean.parent}:/usr/bin:/bin"}
+        lean_path = os.pathsep.join([str(work), *map(str, libs)])
+        env = {"LEAN_PATH": lean_path, "HOME": str(work), "PATH": f"{lean.parent}:/usr/bin:/bin"}
 
         def call(*command: str | Path) -> process.Finished:
             # Lean maps its library into memory, so a limit on the address space would hit that first.
-            return process.run(command, work, limits, env=env, address_space=False)
+            return process.run(command, work, limits, env=env, address_space=False, visible=libs)
 
         for name in order:
             source = work / (name.replace(".", "/") + ".lean")

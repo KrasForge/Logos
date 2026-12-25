@@ -180,7 +180,7 @@ TOOLS = {tool.name: tool for tool in (
          _object({"proof": PROOF, "smt2": TEXT, "name": {"type": "string", "minLength": 1, "maxLength": 100}, "seconds": SECONDS}), z3_check),
     Tool("run_lean_proof", PROVE,
          "Build Lean 4 modules, check them again independently and list every axiom they rest on. sorry and axioms of one's own are refused. "
-         "Mathlib is not available. Give `modules` (name -> text) and `main`, or the name of a stored `proof`.",
+         "Pre-built Mathlib caches are supported when bundled or configured via LOGOS_MATHLIB. Give `modules` (name -> text) and `main`, or the name of a stored `proof`.",
          _object({"proof": PROOF, "main": MODULE, "modules": {"type": "object", "minProperties": 1, "maxProperties": 30, "propertyNames": MODULE, "additionalProperties": TEXT},
                   "seconds": SECONDS}), lean_proof),
     Tool("verify_datalog_equivalence", CHECK,
