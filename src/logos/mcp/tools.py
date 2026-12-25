@@ -10,10 +10,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import assurance, drift
+from .. import assurance, drift, mev
 from ..catalog import Catalog, check_document
 from ..contracts import DATALOG, MODEL, OPT, STEGANOS, LogosError, canonical, digest
 from ..counterexample import export
+from ..lower import mev_sizing
 from ..receipt import Backend, Subject, issue
 from ..runners import lean, smt, tla
 from ..runners.process import Limits
@@ -237,6 +238,41 @@ def monitor_placement_tool(service: Service, given: dict[str, Any]) -> dict[str,
     )
 
 
+def match_longtail_mev_archetypes_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return mev.match_longtail_mev_archetypes(
+        given["facts"],
+        name=given.get("name", "longtail_mev_archetypes"),
+        liquidity_floor=given.get("liquidity_floor"),
+        run_souffle=given.get("run_souffle", True),
+        require_souffle=given.get("require_souffle", False),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def solve_logos_envelope_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    cap_ms = int(service.limits(given.get("seconds")).seconds * 1000)
+    timeout_ms = min(int(given.get("timeout_ms", 5000)), cap_ms)
+    return mev.solve_logos_envelope(given["archetype_spec"], timeout_ms=timeout_ms)
+
+
+def prove_alpha_spec_safety_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    cap_ms = int(service.limits(given.get("seconds")).seconds * 1000)
+    timeout_ms = min(int(given.get("timeout_ms", 5000)), cap_ms)
+    return mev.prove_alpha_spec_safety(
+        given["alpha_spec"],
+        allowed_targets=given.get("allowed_targets"),
+        allowed_recipients=given.get("allowed_recipients"),
+        allow_inventory_arb=given.get("allow_inventory_arb", False),
+        timeout_ms=timeout_ms,
+    )
+
+
+def lower_mev_sizing_u256_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    cap_ms = int(service.limits(given.get("seconds")).seconds * 1000)
+    timeout_ms = min(int(given.get("timeout_ms", 5000)), cap_ms)
+    return mev_sizing.lower_mev_sizing_u256(given["sizing_spec"], timeout_ms=timeout_ms)
+
+
 TOOLS = {tool.name: tool for tool in (
     Tool("run_model_check", PROVE,
          "Check a state machine: every reachable state is explored, and a violated property comes with a shortest run that violates it. "
@@ -312,6 +348,37 @@ TOOLS = {tool.name: tool for tool in (
                   "threat_weights": {"type": "object", "additionalProperties": {"type": "integer", "minimum": 0}},
                   "allow_partial": {"type": "boolean"}, "use_clingo": {"type": "boolean"}, "seconds": SECONDS},
                  ("monitors", "budget")), monitor_placement_tool),
+    Tool("match_longtail_mev_archetypes", CHECK,
+         "Evaluate stratified Soufflé 2.5 pack-longtail-mev-v1.dl over basanos.facts-v1 to match long-tail MEV archetypes LT-01..LT-06 "
+         "with transitive inherited-modifier guard resolution (excluding keeper-disguised cranks) and Python/Soufflé parity.",
+         _object({"facts": {"type": "object"}, "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "liquidity_floor": {"type": "integer", "minimum": 0}, "run_souffle": {"type": "boolean"},
+                  "require_souffle": {"type": "boolean"}, "seconds": SECONDS},
+                 ("facts",)), match_longtail_mev_archetypes_tool),
+    Tool("solve_logos_envelope", PROVE,
+         "Solve Z3 fixed-point (uint256, WAD, RAY, Q64.96) feasibility envelope enforcing overflow guards, flash-loan callback solvency, "
+         "and strictly positive net profit, emitting canonical logos.envelope-v1 bounds and witness.",
+         _object({"archetype_spec": {"type": "object"},
+                  "timeout_ms": {"type": "integer", "minimum": 50, "maximum": 60_000},
+                  "seconds": SECONDS},
+                 ("archetype_spec",)), solve_logos_envelope_tool),
+    Tool("prove_alpha_spec_safety", PROVE,
+         "Prove Stage 3 Z3 atomic safety post-conditions over mev.alpha_spec-v1.json: principal & profit monotonicity (min_net_profit_wei > 0), "
+         "zero residual allowance & custody, and frozen calldata target/selector hardening with zero unauthorized transfer recipients.",
+         _object({"alpha_spec": {"type": "object"},
+                  "allowed_targets": {"type": "array", "items": {"type": "string"}},
+                  "allowed_recipients": {"type": "array", "items": {"type": "string"}},
+                  "allow_inventory_arb": {"type": "boolean"},
+                  "timeout_ms": {"type": "integer", "minimum": 50, "maximum": 60_000},
+                  "seconds": SECONDS},
+                 ("alpha_spec",)), prove_alpha_spec_safety_tool),
+    Tool("lower_mev_sizing_u256", PROVE,
+         "Lower concave quadratic or 2-pool constant-product payoff expressions into overflow-checked Rust U256/U512 closed-form code "
+         "(checked_mul/checked_div/isqrt) with Z3 overflow-freedom and equivalence verification.",
+         _object({"sizing_spec": {"type": "object"},
+                  "timeout_ms": {"type": "integer", "minimum": 50, "maximum": 60_000},
+                  "seconds": SECONDS},
+                 ("sizing_spec",)), lower_mev_sizing_u256_tool),
 )}
 
 
