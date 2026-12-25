@@ -207,9 +207,10 @@ def test_laplace_survives_the_schedule_that_the_flush_is_for(tmp_path, checkout)
     assert (lost.returncode, "epoch 1 was durable" in lost.stdout) == (1, True), lost
     assert (kept.returncode, "load returns 0, epoch 2" in kept.stdout) == (0, True), kept
     torn = json.loads(transcript.read_text())
-    evict = max(i for i, e in enumerate(torn["events"]) if e["op"] == "Evict")
-    (sector,) = torn["events"].pop(evict)["changes"]["cache"]
-    torn["events"][-1]["changes"]["disk"] = {sector: None}
+    assert torn["schema"] == "laplace.fault-transcript-v1"
+    evict = max(i for i, e in enumerate(torn["scenario"]["events"]) if e["op"] == "Evict")
+    (sector,) = torn["scenario"]["events"].pop(evict)["changes"]["cache"]
+    torn["scenario"]["events"][-1]["changes"]["disk"] = {sector: None}
     transcript.write_text(json.dumps(torn))
     halved = replay()  # the power goes in the middle of the superblock: the other copy still stands
     assert (halved.returncode, "load returns 0, epoch 1;" in halved.stdout) == (0, True), halved

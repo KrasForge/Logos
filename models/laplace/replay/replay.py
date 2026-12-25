@@ -18,10 +18,17 @@ OPERATIONS = {"Begin": "begin", "Clear": "clear", "WriteData": "write", "WriteHe
 
 
 def schedule(transcript):
-    if transcript["schema"] != "fault-transcript-v1" or transcript["source"]["model"] != "SuperblockRecovery":
+    schema = transcript.get("schema")
+    if schema == "laplace.fault-transcript-v1":
+        events = transcript.get("scenario", {}).get("events", [])
+    elif schema == "fault-transcript-v1":
+        events = transcript.get("events", [])
+    else:
+        raise SystemExit("this replays only transcripts of SuperblockRecovery")
+    if transcript.get("source", {}).get("model") != "SuperblockRecovery":
         raise SystemExit("this replays only transcripts of SuperblockRecovery")
     lines = []
-    for event in transcript["events"]:
+    for event in events:
         op = OPERATIONS[event["op"]]
         target = "-"
         if op in ("write", "evict"):

@@ -78,7 +78,10 @@ def test_a_long_result_is_put_aside(ask):
     whole = json.loads(everything(ask, found["spilled"]))
     assert whole["counterexample"]["steps"][-1]["state"]["coins"] == 30
     transcript = json.loads(everything(ask, found["counterexample"]["digest"], export="laplace"))
-    assert [e["op"] for e in transcript["events"]] == ["coin"] * 30
+    assert transcript["schema"] == "laplace.fault-transcript-v1"
+    assert [e["op"] for e in transcript["scenario"]["events"]] == ["coin"] * 30
+    assert transcript["source"]["counterexample"] == whole["counterexample"]["digest"]
+    assert transcript["digest"].startswith("sha256:")
 
 
 def test_what_goes_wrong_is_unknown_or_an_error(ask, service):

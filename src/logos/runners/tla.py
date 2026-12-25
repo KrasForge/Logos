@@ -11,7 +11,7 @@ from typing import Any
 
 from .. import toolchain
 from ..contracts import MODEL, LogosError, file_digest, validate
-from ..counterexample import trace
+from ..counterexample import shrink, trace
 from ..receipt import BOUNDED, REFUTED, UNKNOWN, Backend, Outcome, Subject, claim, issue
 from . import process, tlavalue
 from .process import Limits
@@ -163,6 +163,8 @@ def _tlc(spec: Path, cfg: Path, files: dict[str, Path], limits: Limits) -> Outco
         name = violated[1] or violated[2] or ("deadlock_free" if kind == "deadlock" else ",".join(properties))
         steps, loop = _steps(text)
         run = trace(spec.stem, name, kind, steps, source="tlc", minimal=kind != "liveness", loop_to=loop)
+        if kind == "liveness":
+            run = shrink.shortcut(run)
         return Outcome(REFUTED, claims=[claim(name, REFUTED)], counterexample=run, statistics=statistics,
                        bounds={"depth": len(steps) - 1, "exhaustive": False, **model_bounds},
                        error=(VACUOUS, "the specification deadlocks") if kind == "deadlock" else None)
@@ -228,7 +230,7 @@ def _apalache(spec: Path, cfg: Path, files: dict[str, Path], length: int, limits
         if reached < 1:
             return Outcome(UNKNOWN, error=(VACUOUS, "no first state or no first step exists"), statistics=statistics)
         states = [_itf(s) for s in itf["states"]] if itf else [{}]
-        run = trace(spec.stem, "deadlock_free", "deadlock", [(None if n == 0 else "?", s) for n, s in enumerate(states)], source="apalache")
+        run = shrink.shortcut(trace(spec.stem, "deadlock_free", "deadlock", [(None if n == 0 else "?", s) for n, s in enumerate(states)], source="apalache"))
         return Outcome(REFUTED, claims=[claim("deadlock_free", REFUTED)], counterexample=run, statistics=statistics,
                        error=(VACUOUS, "the specification deadlocks"), bounds={"depth": reached, "exhaustive": False, **model_bounds})
     if "The outcome is: Error" in text and itf:
