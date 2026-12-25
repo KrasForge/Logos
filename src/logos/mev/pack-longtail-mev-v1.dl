@@ -1,0 +1,203 @@
+// ============================================================================
+// pack-longtail-mev-v1.dl — Stratified Souffle 2.5 Long-Tail MEV Archetype Pack
+// Domain I v3.0 (MEV-105): Matches LT-01..LT-06 over basanos.facts-v1.
+// Enforces transitive inherited-modifier guard resolution (SAB-MEV-03).
+// ============================================================================
+
+// --- Base basanos.facts-v1 EDB relations ---
+.decl external_callable(fn: symbol)
+.input external_callable
+
+.decl entrypoints(fn: symbol)
+.input entrypoints
+
+.decl call_edges(caller: symbol, callee: symbol)
+.input call_edges
+
+.decl authz_predicates(fn: symbol, predicate: symbol)
+.input authz_predicates
+
+// --- Solidity / EVM inheritance & modifier EDB relations (SAB-MEV-03) ---
+.decl contract_inherits(derived: symbol, base: symbol)
+.input contract_inherits
+
+.decl contract_defines(contract: symbol, fn: symbol)
+.input contract_defines
+
+.decl has_modifier(fn: symbol, modifier: symbol)
+.input has_modifier
+
+.decl modifier_defined_in(contract: symbol, modifier: symbol)
+.input modifier_defined_in
+
+.decl modifier_calls(modifier: symbol, callee: symbol)
+.input modifier_calls
+
+.decl modifier_authz(modifier: symbol, predicate: symbol)
+.input modifier_authz
+
+.decl overrides_fn(derived_fn: symbol, base_fn: symbol)
+.input overrides_fn
+
+.decl inherits_modifier_edge(fn: symbol, modifier: symbol)
+.input inherits_modifier_edge
+
+// --- Archetype-specific structural EDB relations (LT-01..LT-06) ---
+// LT-01: Modified Fork Curve / Hook Drift
+.decl fork_delta_modified(fn: symbol)
+.input fork_delta_modified
+
+.decl writes_reserve_or_fee(fn: symbol)
+.input writes_reserve_or_fee
+
+// LT-02: Permissionless State Crank & Skim
+.decl token_outflow_on_call(fn: symbol)
+.input token_outflow_on_call
+
+.decl depends_on_accrued_delta(fn: symbol)
+.input depends_on_accrued_delta
+
+// LT-03: Dutch / Decay Liquidation & Bad-Debt Cliff
+.decl time_monotonic_discount(fn: symbol)
+.input time_monotonic_discount
+
+.decl collateral_seize(fn: symbol)
+.input collateral_seize
+
+.decl health_check_gate(fn: symbol)
+.input health_check_gate
+
+// LT-04: Oracle Lag & OEV Boundary
+.decl reads_external_oracle(fn: symbol, oracle: symbol)
+.input reads_external_oracle
+
+.decl price_lag_window(oracle: symbol)
+.input price_lag_window
+
+.decl mint_or_liquidate(fn: symbol)
+.input mint_or_liquidate
+
+// LT-05: Exotic Token x Standard Wrapper
+.decl token_quirk(tok: symbol, kind: symbol)
+.input token_quirk
+
+.decl held_by_standard_adapter(pool: symbol, tok: symbol)
+.input held_by_standard_adapter
+
+.decl cached_balance_accounting(pool: symbol)
+.input cached_balance_accounting
+
+// LT-06: Cross-Venue Fragmented Multi-Hop
+.decl chora_csr_cycle(cycle_id: symbol, min_edge_liquidity: number, distinct_protocol_families: number)
+.input chora_csr_cycle
+
+.decl liquidity_floor(floor: number)
+.input liquidity_floor
+
+// --- Stratum 0: Positive closures & transitive inherited-modifier guards ---
+.decl callable_entry(fn: symbol)
+callable_entry(Fn) :- external_callable(Fn).
+callable_entry(Fn) :- entrypoints(Fn).
+
+.decl inherits_transitive(derived: symbol, ancestor: symbol)
+inherits_transitive(C, Base) :- contract_inherits(C, Base).
+inherits_transitive(C, Anc) :- inherits_transitive(C, Mid), contract_inherits(Mid, Anc).
+
+.decl inherits_modifier(fn: symbol, modifier: symbol)
+.output inherits_modifier
+inherits_modifier(Fn, Mod) :- inherits_modifier_edge(Fn, Mod).
+inherits_modifier(Fn, Mod) :-
+    contract_defines(C, Fn),
+    has_modifier(Fn, Mod),
+    inherits_transitive(C, Base),
+    modifier_defined_in(Base, Mod).
+inherits_modifier(Fn, Mod) :- overrides_fn(Fn, BaseFn), has_modifier(BaseFn, Mod).
+inherits_modifier(Fn, Mod) :- overrides_fn(Fn, BaseFn), inherits_modifier(BaseFn, Mod).
+
+.decl effective_modifier(fn: symbol, modifier: symbol)
+effective_modifier(Fn, Mod) :- has_modifier(Fn, Mod).
+effective_modifier(Fn, Mod) :- inherits_modifier(Fn, Mod).
+
+.decl fn_invokes(caller: symbol, callee: symbol)
+fn_invokes(Caller, Callee) :- call_edges(Caller, Callee).
+fn_invokes(Fn, Callee) :- effective_modifier(Fn, Mod), modifier_calls(Mod, Callee).
+
+.decl fn_invokes_transitive(caller: symbol, callee: symbol)
+fn_invokes_transitive(Caller, Callee) :- fn_invokes(Caller, Callee).
+fn_invokes_transitive(Caller, Deep) :- fn_invokes_transitive(Caller, Mid), fn_invokes(Mid, Deep).
+
+.decl transitively_guarded(fn: symbol)
+.output transitively_guarded
+transitively_guarded(Fn) :- authz_predicates(Fn, _).
+transitively_guarded(Fn) :- effective_modifier(Fn, Mod), modifier_authz(Mod, _).
+transitively_guarded(Fn) :- effective_modifier(Fn, Mod), authz_predicates(Mod, _).
+transitively_guarded(Fn) :- fn_invokes_transitive(Fn, Callee), authz_predicates(Callee, _).
+transitively_guarded(Fn) :- fn_invokes_transitive(Fn, Callee), effective_modifier(Callee, Mod), modifier_authz(Mod, _).
+transitively_guarded(Fn) :- fn_invokes_transitive(Fn, Callee), effective_modifier(Callee, Mod), authz_predicates(Mod, _).
+
+// --- Stratum 1: Stratified negation (no_authz_guard) & Archetype Matching ---
+.decl no_authz_guard(fn: symbol)
+.output no_authz_guard
+no_authz_guard(Fn) :- callable_entry(Fn), !transitively_guarded(Fn).
+
+.decl rejected_guarded_crank(fn: symbol)
+.output rejected_guarded_crank
+rejected_guarded_crank(Fn) :-
+    callable_entry(Fn),
+    transitively_guarded(Fn),
+    token_outflow_on_call(Fn),
+    depends_on_accrued_delta(Fn).
+
+.decl match_lt01(fn: symbol)
+.output match_lt01
+match_lt01(Fn) :-
+    fork_delta_modified(Fn),
+    writes_reserve_or_fee(Fn),
+    no_authz_guard(Fn).
+
+.decl match_lt02(fn: symbol)
+.output match_lt02
+match_lt02(Fn) :-
+    no_authz_guard(Fn),
+    token_outflow_on_call(Fn),
+    depends_on_accrued_delta(Fn).
+
+.decl match_lt03(fn: symbol)
+.output match_lt03
+match_lt03(Fn) :-
+    no_authz_guard(Fn),
+    time_monotonic_discount(Fn),
+    collateral_seize(Fn),
+    health_check_gate(Fn).
+
+.decl match_lt04(fn: symbol, oracle: symbol)
+.output match_lt04
+match_lt04(Fn, Oracle) :-
+    no_authz_guard(Fn),
+    reads_external_oracle(Fn, Oracle),
+    price_lag_window(Oracle),
+    mint_or_liquidate(Fn).
+
+.decl match_lt05(pool: symbol, tok: symbol, kind: symbol)
+.output match_lt05
+match_lt05(Pool, Tok, Kind) :-
+    token_quirk(Tok, Kind),
+    held_by_standard_adapter(Pool, Tok),
+    cached_balance_accounting(Pool).
+
+.decl match_lt06(cycle_id: symbol)
+.output match_lt06
+match_lt06(CycleId) :-
+    chora_csr_cycle(CycleId, MinLiq, Families),
+    liquidity_floor(Floor),
+    MinLiq > Floor,
+    Families >= 2.
+
+.decl archetype_match(archetype: symbol, target: symbol, detail: symbol)
+.output archetype_match
+archetype_match("LT-01", Fn, Fn) :- match_lt01(Fn).
+archetype_match("LT-02", Fn, Fn) :- match_lt02(Fn).
+archetype_match("LT-03", Fn, Fn) :- match_lt03(Fn).
+archetype_match("LT-04", Fn, Oracle) :- match_lt04(Fn, Oracle).
+archetype_match("LT-05", Pool, Tok) :- match_lt05(Pool, Tok, _).
+archetype_match("LT-06", CycleId, CycleId) :- match_lt06(CycleId).

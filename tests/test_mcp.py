@@ -38,6 +38,10 @@ ALL = {
     "synthesize_guard_witness",
     "discharge_bounded_invariant",
     "solve_monitor_placement",
+    "match_longtail_mev_archetypes",
+    "solve_logos_envelope",
+    "prove_alpha_spec_safety",
+    "lower_mev_sizing_u256",
 }
 TOKEN, WEAK = "a" * 40, "b" * 40
 
@@ -127,6 +131,48 @@ def test_every_tool_answers(ask):
         monitors=[{"id": "m1", "covered_threats": ["t1"], "costs": {"latency_ms": 2}, "dry_run": {"tp_rate": 1.0, "fp_count": 0}}],
         budget={"latency_ms": 5},
     )["result"]["picked"] == ["m1"]
+    assert ask(
+        "match_longtail_mev_archetypes",
+        facts={
+            "external_callable": [["Pool.swap"]],
+            "fork_delta_modified": [["Pool.swap"]],
+            "writes_reserve_or_fee": [["Pool.swap"]],
+        },
+        run_souffle=False,
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "solve_logos_envelope",
+        archetype_spec={
+            "archetype": "LT-02",
+            "bounty_bps": 500,
+            "gas_cost_wei": "1000000000000000",
+            "max_input_wad": "10000000000000000000",
+        },
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "prove_alpha_spec_safety",
+        alpha_spec={
+            "spec_id": "mcp-smoke-alpha",
+            "numeraire": "WETH",
+            "execution_plan": {
+                "atomic_steps": [
+                    {"op": "flash_borrow", "asset": "WETH", "amount_var": "$opt_size"},
+                    {"op": "call_target", "to": "0x7f4c8b1029d02a14c891e4f0a83e2b1d45c091a2", "selector": "0x3ccfd60b"},
+                    {"op": "assert_post_invariants", "min_net_profit_wei": "4000000000000000", "zero_residual_approvals": True},
+                ]
+            },
+        },
+    )["status"] == "PROVEN_UNBOUNDED"
+    assert ask(
+        "lower_mev_sizing_u256",
+        sizing_spec={
+            "family": "concave_quadratic",
+            "linear_coeff_wad": "50000000000000000",
+            "quadratic_coeff_wad": "1000000000000000",
+            "min_wad": "100000000000000000",
+            "max_wad": "50000000000000000000",
+        },
+    )["status"] == "VERIFIED_BOUNDED"
 
 
 @pytest.mark.tool("lean", "tlc")
