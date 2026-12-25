@@ -5,12 +5,15 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import functools
+import json
 import logging
 import os
 import signal
 import ssl
 import sys
 import tempfile
+import time
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from pathlib import Path
@@ -35,9 +38,11 @@ from ..contracts import LogosError
 from ..runners import process
 from .access import LOCAL, Caller, Tokens
 from .tools import TOOLS, Service, call
+from .tracing import OUTCOME_OK, Tracer
 
 LARGEST_REQUEST = 2**21
 WHO = "logos.caller"
+TRACE_STATE = "logos.trace_state"
 FOLLOW_SECONDS = 30.0
 logger = logging.getLogger("logos.mcp")
 
@@ -46,8 +51,46 @@ class ToolError(Exception):
     """The answer to a call that did not work, fit for the caller."""
 
 
-def protocol(service: Service, stdio: Caller | None = None) -> Protocol[Any, Any]:
+def _peek_jsonrpc(raw: bytes | bytearray) -> tuple[dict[str, Any] | None, str | None, str | None]:
+    if not raw:
+        return None, None, None
+    try:
+        parsed = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None, None, None
+    if not isinstance(parsed, dict):
+        return None, None, None
+    raw_method = parsed.get("method")
+    method = raw_method if isinstance(raw_method, str) else None
+    raw_params = parsed.get("params")
+    params: dict[str, Any] = raw_params if isinstance(raw_params, dict) else {}
+    raw_meta = params.get("_meta")
+    meta = raw_meta if isinstance(raw_meta, dict) else None
+    raw_name = params.get("name")
+    tool_name = raw_name if isinstance(raw_name, str) else None
+    return meta, method, tool_name
+
+
+def _peek_jsonrpc_error_code(raw: bytes | bytearray) -> int | None:
+    if not raw:
+        return None
+    try:
+        parsed = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError):
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    err = parsed.get("error")
+    if isinstance(err, dict):
+        code = err.get("code")
+        if isinstance(code, int) and not isinstance(code, bool):
+            return code
+    return None
+
+
+def protocol(service: Service, stdio: Caller | None = None, tracer: Tracer | None = None) -> Protocol[Any, Any]:
     server: Protocol[Any, Any] = Protocol("logos-mcp", version=__version__)
+    active_tracer = tracer if tracer is not None else Tracer.from_env()
 
     def caller() -> Caller:
         if stdio:
@@ -55,35 +98,105 @@ def protocol(service: Service, stdio: Caller | None = None) -> Protocol[Any, Any
         found: Caller = server.request_context.request.scope[WHO]  # type: ignore[union-attr]
         return found
 
-    async def listed() -> list[types.Tool]:
-        scopes = caller().scopes
-        return [types.Tool(name=t.name, description=t.description, inputSchema=t.schema,
-                           annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False))
-                for t in TOOLS.values() if t.scope in scopes]
+    def request_meta_and_headers() -> tuple[Any, Any]:
+        try:
+            ctx = server.request_context
+        except LookupError:
+            return None, None
+        meta = ctx.meta
+        request = ctx.request
+        headers: Any = None
+        if request is not None:
+            scope = getattr(request, "scope", None)
+            if isinstance(scope, dict) and TRACE_STATE in scope:
+                scope[TRACE_STATE]["handled"] = True
+            headers = getattr(request, "headers", None)
+            if headers is None and isinstance(scope, dict):
+                headers = scope.get("headers")
+        return meta, headers
+
+    async def listed(request: types.ListToolsRequest) -> types.ListToolsResult:
+        start_ns = time.time_ns()
+        who = caller()
+        scopes = who.scopes
+        found = [types.Tool(name=t.name, description=t.description, inputSchema=t.schema,
+                            annotations=types.ToolAnnotations(readOnlyHint=True, openWorldHint=False))
+                 for t in TOOLS.values() if t.scope in scopes]
+        if request is not None:  # Server._get_cached_tool_definition passes None on internal cache refresh
+            meta, headers = request_meta_and_headers()
+            active_tracer.record_method(
+                "tools/list",
+                outcome=OUTCOME_OK,
+                caller_id=who.id,
+                meta=meta,
+                headers=headers,
+                extra_attributes={"logos.tools.count": len(found)},
+                start_ns=start_ns,
+            )
+        return types.ListToolsResult(tools=found)
 
     async def called(name: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        return await anyio.to_thread.run_sync(run, service, caller(), name, arguments)
+        who = caller()
+        meta, headers = request_meta_and_headers()
+        return await anyio.to_thread.run_sync(
+            functools.partial(run, service, who, name, arguments, tracer=active_tracer, meta=meta, headers=headers)
+        )
 
     server.list_tools()(listed)  # type: ignore[no-untyped-call]
     server.call_tool(validate_input=False)(called)  # run() checks the arguments, after the scope
     return server
 
 
-def run(service: Service, who: Caller, name: str, arguments: dict[str, Any]) -> dict[str, Any]:
+def run(
+    service: Service,
+    who: Caller,
+    name: str,
+    arguments: dict[str, Any],
+    *,
+    tracer: Tracer | None = None,
+    meta: Any = None,
+    headers: Any = None,
+) -> dict[str, Any]:
+    start_ns = time.time_ns()
     tool, number = TOOLS.get(name), uuid.uuid4().hex[:12]
-    if tool is None:
-        raise ToolError(f"there is no tool {name[:100]!r} here")
-    if tool.scope not in who.scopes:
-        raise ToolError(f"{name} needs the scope {tool.scope}")
-    if wrong := next(jsonschema.Draft202012Validator(tool.schema).iter_errors(arguments), None):
-        raise ToolError(f"the arguments are wrong: {'.'.join(map(str, wrong.absolute_path))} {wrong.message[:300]}")
     try:
-        found = call(service, tool, arguments)
-    except LogosError as error:
-        raise ToolError(f"{error.code}: {error}") from None
-    except Exception:
-        logger.exception("%s failed (%s)", name, number)
-        raise ToolError(f"internal error; the log of the server says more under {number}") from None
+        if tool is None:
+            raise ToolError(f"there is no tool {name[:100]!r} here")
+        if tool.scope not in who.scopes:
+            raise ToolError(f"{name} needs the scope {tool.scope}")
+        if wrong := next(jsonschema.Draft202012Validator(tool.schema).iter_errors(arguments), None):
+            raise ToolError(f"the arguments are wrong: {'.'.join(map(str, wrong.absolute_path))} {wrong.message[:300]}")
+        try:
+            found = call(service, tool, arguments)
+        except LogosError as error:
+            raise ToolError(f"{error.code}: {error}") from None
+        except Exception:
+            logger.exception("%s failed (%s)", name, number)
+            raise ToolError(f"internal error; the log of the server says more under {number}") from None
+    except ToolError as error:
+        if tracer is not None:
+            tracer.record_tool_call(
+                name,
+                arguments,
+                caller_id=who.id,
+                meta=meta,
+                headers=headers,
+                error=error,
+                known_tools=TOOLS,
+                start_ns=start_ns,
+            )
+        raise
+    if tracer is not None:
+        tracer.record_tool_call(
+            name,
+            arguments,
+            caller_id=who.id,
+            meta=meta,
+            headers=headers,
+            result=found,
+            known_tools=TOOLS,
+            start_ns=start_ns,
+        )
     logger.info("%s %s called %s: %s", number, who.id, name, found.get("status") or found.get("freshness") or "read")
     return found
 
@@ -91,21 +204,86 @@ def run(service: Service, who: Caller, name: str, arguments: dict[str, Any]) -> 
 class Guard:
     """Lets a request through only with a token of the file. It reads no body."""
 
-    def __init__(self, inner: Any, tokens: Tokens) -> None:
-        self.inner, self.tokens = inner, tokens
+    def __init__(self, inner: Any, tokens: Tokens, tracer: Tracer | None = None) -> None:
+        self.inner, self.tokens, self.tracer = inner, tokens, tracer
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
-        given = [value for name, value in scope["headers"] if name == b"authorization"]
+        start_ns = time.time_ns()
+        headers = scope["headers"]
+        given = [value for name, value in headers if name == b"authorization"]
         kind, _, token = (given[0] if len(given) == 1 else b"").decode("latin-1").partition(" ")
         who = self.tokens.caller(token.strip()) if kind.lower() == "bearer" else None
         if who is None:
+            if self.tracer is not None:
+                self.tracer.record_protocol_error(method="mcp/http", headers=headers, http_status=401, start_ns=start_ns)
             answer = Response(status_code=401, headers={"WWW-Authenticate": "Bearer"})
-        elif scope["method"] != "POST":
+            await answer(scope, receive, send)
+            return
+        if scope["method"] != "POST":
+            if self.tracer is not None:
+                self.tracer.record_protocol_error(
+                    method="mcp/http", headers=headers, http_status=405, caller_id=who.id, start_ns=start_ns
+                )
             answer = Response(status_code=405, headers={"Allow": "POST"})
-        else:
+            await answer(scope, receive, send)
+            return
+        if self.tracer is None:
             await self.inner({**scope, WHO: who}, receive, send)
             return
-        await answer(scope, receive, send)
+        state: dict[str, Any] = {"handled": False, "status": 200}
+        req_buf = bytearray()
+        resp_buf = bytearray()
+
+        async def traced_receive() -> Any:
+            message = await receive()
+            if message.get("type") == "http.request" and len(req_buf) < 65536:
+                body = message.get("body", b"")
+                if body:
+                    req_buf.extend(body[: 65536 - len(req_buf)])
+            return message
+
+        async def traced_send(message: Any) -> None:
+            if message.get("type") == "http.response.start":
+                state["status"] = int(message.get("status", 200))
+            elif message.get("type") == "http.response.body" and not state["handled"] and len(resp_buf) < 16384:
+                body = message.get("body", b"")
+                if body:
+                    resp_buf.extend(body[: 16384 - len(resp_buf)])
+            await send(message)
+
+        try:
+            await self.inner({**scope, WHO: who, TRACE_STATE: state}, traced_receive, traced_send)
+        except Exception as error:
+            if not state["handled"]:
+                meta, method, tool_name = _peek_jsonrpc(req_buf)
+                self.tracer.record_protocol_error(
+                    method=method or "mcp/http",
+                    tool_name=tool_name,
+                    caller_id=who.id,
+                    meta=meta,
+                    headers=headers,
+                    http_status=500,
+                    error=error,
+                    known_tools=TOOLS,
+                    start_ns=start_ns,
+                )
+            raise
+        if not state["handled"]:
+            status = int(state["status"])
+            error_code = _peek_jsonrpc_error_code(resp_buf)
+            if status >= 400 or error_code is not None:
+                meta, method, tool_name = _peek_jsonrpc(req_buf)
+                self.tracer.record_protocol_error(
+                    method=method or "mcp/http",
+                    tool_name=tool_name,
+                    caller_id=who.id,
+                    meta=meta,
+                    headers=headers,
+                    http_status=status,
+                    jsonrpc_error_code=error_code,
+                    known_tools=TOOLS,
+                    start_ns=start_ns,
+                )
 
 
 async def health(_: Request) -> Response:
@@ -113,15 +291,24 @@ async def health(_: Request) -> Response:
     return JSONResponse({"status": "ok"} if not missing else {"status": "solvers are missing"}, 503 if missing else 200)
 
 
-def application(service: Service, tokens: Tokens) -> Starlette:
-    manager = StreamableHTTPSessionManager(protocol(service), json_response=True, stateless=True, max_request_body_size=LARGEST_REQUEST)
+def application(service: Service, tokens: Tokens, tracer: Tracer | None = None) -> Starlette:
+    active_tracer = tracer if tracer is not None else Tracer.from_env()
+    manager = StreamableHTTPSessionManager(
+        protocol(service, tracer=active_tracer),
+        json_response=True,
+        stateless=True,
+        max_request_body_size=LARGEST_REQUEST,
+    )
 
     @contextlib.asynccontextmanager
     async def lifespan(_: Starlette) -> AsyncIterator[None]:
         async with manager.run():
             yield
 
-    return Starlette(lifespan=lifespan, routes=[Route("/health", health), Route("/mcp", Guard(manager.handle_request, tokens))])
+    return Starlette(
+        lifespan=lifespan,
+        routes=[Route("/health", health), Route("/mcp", Guard(manager.handle_request, tokens, active_tracer))],
+    )
 
 
 class _Listener(uvicorn.Server):
@@ -149,13 +336,18 @@ async def _follow(context: ssl.SSLContext, cert: Path, key: Path) -> None:
             logger.warning("the renewed certificate is not usable yet: %s", error)
 
 
-async def serve_http(service: Service, options: argparse.Namespace, stop: asyncio.Event | None = None) -> None:
+async def serve_http(
+    service: Service,
+    options: argparse.Namespace,
+    stop: asyncio.Event | None = None,
+    tracer: Tracer | None = None,
+) -> None:
     tokens = Tokens(options.tokens)
     tokens.load()  # a wrong file ends the start here
     common: dict[str, Any] = {"host": options.host, "server_header": False, "log_config": None, "timeout_graceful_shutdown": 30}
     files: dict[str, Any] = {} if options.cert is None else {
         "ssl_certfile": options.cert, "ssl_keyfile": options.key, "ssl_ca_certs": str(options.client_ca), "ssl_cert_reqs": ssl.CERT_REQUIRED}
-    config = uvicorn.Config(application(service, tokens), port=options.port, lifespan="on", access_log=False, **common, **files)
+    config = uvicorn.Config(application(service, tokens, tracer), port=options.port, lifespan="on", access_log=False, **common, **files)
     config.load()
     listeners = [_Listener(config)]
     if options.health_port:
