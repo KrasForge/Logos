@@ -48,6 +48,10 @@ ALL = {
     "diff_policy_reachability",
     "plan_modulo_cycle",
     "check_modulo_custody",
+    "check_chora_arch_firewall",
+    "preflight_chora_falsify",
+    "synthesize_chora_clamps",
+    "emit_chora_model",
 }
 TOKEN, WEAK = "a" * 40, "b" * 40
 
@@ -242,6 +246,57 @@ def test_every_tool_answers(ask):
             "imports": ["@modulo/core"],
         }],
         run_souffle=False,
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "check_chora_arch_firewall",
+        sources={
+            "src/core/vm.cpp": "#include <cstdint>\n#include <cmath>\nint add(int a, int b) { return a + b; }\n",
+            "CMakeLists.txt": "add_library(chora_core STATIC src/core/vm.cpp)\ntarget_compile_options(chora_core PRIVATE -ffp-contract=off -fno-fast-math)\n",
+        },
+        run_souffle=False,
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "preflight_chora_falsify",
+        model=fixture("model_turnstile.json"),
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "synthesize_chora_clamps",
+        model={
+            "contract": "logos.model-v1",
+            "name": "mcp_lease_smoke",
+            "variables": {
+                "lease_timeout_ms": {"type": "int", "min": 10, "max": 300},
+                "max_gc_pause_ms": {"type": "int", "min": 1, "max": 50},
+                "phase": {"type": "enum", "values": ["idle", "stalled"]},
+                "elapsed_ms": {"type": "int", "min": 0, "max": 300},
+            },
+            "init": {"op": "and", "args": [
+                {"op": "==", "args": [{"var": "phase"}, "idle"]},
+                {"op": "==", "args": [{"var": "elapsed_ms"}, 0]},
+            ]},
+            "actions": [
+                {
+                    "name": "gc_pause",
+                    "guard": {"op": "==", "args": [{"var": "phase"}, "idle"]},
+                    "effect": {
+                        "phase": "stalled",
+                        "elapsed_ms": {"op": "*", "args": [3, {"var": "max_gc_pause_ms"}]},
+                    },
+                }
+            ],
+            "properties": [
+                {
+                    "name": "no_lease_expiry",
+                    "kind": "invariant",
+                    "expr": {"op": "<=", "args": [{"var": "elapsed_ms"}, {"var": "lease_timeout_ms"}]},
+                }
+            ],
+        },
+    )["status"] == "PROVEN_UNBOUNDED"
+    assert ask(
+        "emit_chora_model",
+        model=fixture("model_turnstile.json"),
+        include_rust_guards=False,
     )["status"] == "VERIFIED_BOUNDED"
 
 

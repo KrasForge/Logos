@@ -10,12 +10,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import assurance, drift, hw, life, mev, modulo_custody, ops
+from .. import __version__, assurance, chora_bridge, drift, hw, life, mev, modulo_custody, ops
 from ..catalog import Catalog, check_document
 from ..contracts import DATALOG, MODEL, OPT, STEGANOS, LogosError, canonical, digest
 from ..counterexample import export
 from ..lower import mev_sizing
-from ..receipt import Backend, Subject, issue
+from ..receipt import BOUNDED, Backend, Outcome, Subject, claim, issue
 from ..runners import lean, smt, tla
 from ..runners.process import Limits
 from .access import CHECK, PROVE
@@ -334,6 +334,77 @@ def check_modulo_custody_tool(service: Service, given: dict[str, Any]) -> dict[s
     )
 
 
+def check_chora_arch_firewall_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    kind = _one_of(given, "repo_path", "sources", "facts")
+    source: Any = given[kind]
+    return chora_bridge.check_chora_arch_firewall(
+        source,
+        name=given.get("name", "chora_arch_firewall"),
+        core_rel=given.get("core_rel", "src/core"),
+        shell_rel=given.get("shell_rel", "src/shell"),
+        run_souffle=given.get("run_souffle", True),
+        require_souffle=given.get("require_souffle", False),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def preflight_chora_falsify_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return chora_bridge.preflight_falsify_with_chora(
+        given["model"],
+        master_seed=int(given.get("master_seed", 20261225)),
+        max_trajectories=int(given.get("max_trajectories", 256)),
+        max_depth=given.get("max_depth"),
+        budget_ms=float(given.get("budget_ms", 90.0)),
+    )
+
+
+def synthesize_chora_clamps_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    cap_ms = int(service.limits(given.get("seconds")).seconds * 1000)
+    timeout_ms = min(int(given.get("timeout_ms", 5000)), cap_ms)
+    return chora_bridge.synthesize_and_prove_clamps(
+        given["model"],
+        parameter_names=given.get("parameter_names"),
+        master_seed=int(given.get("master_seed", 20261225)),
+        max_depth=int(given.get("max_depth", 12)),
+        max_k_induction=int(given.get("max_k_induction", 8)),
+        timeout_ms=timeout_ms,
+    )
+
+
+def emit_chora_model_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    model = given["model"]
+    mode = str(given.get("mode", "discrete_step"))
+    master_seed = int(given.get("master_seed", 20261225))
+    trajectories = int(given.get("trajectories", 256))
+    include_rust = bool(given.get("include_rust_guards", True))
+
+    def _run() -> Outcome:
+        chora_doc = chora_bridge.emit_chora_model_v1(
+            model,
+            mode=mode,
+            master_seed=master_seed,
+            trajectories=trajectories,
+        )
+        rust_bundle = chora_bridge.emit_rust_guards(model) if include_rust else None
+        return Outcome(
+            BOUNDED,
+            bounds={"mode": mode, "transitions": len(chora_doc["transitions"]), "invariants": len(chora_doc["invariants"])},
+            claims=[claim("glossa_emit_chora_model_v1", BOUNDED)],
+            statistics={"transitions": len(chora_doc["transitions"]), "invariants": len(chora_doc["invariants"])},
+            result={
+                "chora_model": chora_doc,
+                "rust_guards": rust_bundle,
+            },
+        )
+
+    model_name = str(model.get("name", "chora_emit")) if isinstance(model, dict) else "chora_emit"
+    return issue(
+        Subject(model_name, "model", model),
+        Backend("logos-glossa-chora", __version__, None, "in-process"),
+        _run,
+    )
+
+
 TOOLS = {tool.name: tool for tool in (
     Tool("run_model_check", PROVE,
          "Check a state machine: every reachable state is explored, and a violated property comes with a shortest run that violates it. "
@@ -486,6 +557,48 @@ TOOLS = {tool.name: tool for tool in (
                   "run_souffle": {"type": "boolean"}, "require_souffle": {"type": "boolean"},
                   "fail_on_violation": {"type": "boolean"}, "seconds": SECONDS},
                  ("plugins",)), check_modulo_custody_tool),
+    Tool("check_chora_arch_firewall", CHECK,
+         "Evaluate stratified Soufflé 2.5 arch_chora.dl (ADR-0017 / CHORA-230) over a C++17 source directory, inline file map, or EDB facts to enforce "
+         "the pure-core zero-I/O/network/wall-clock/threading header firewall and strict FP compiler flags with live Soufflé/Python parity.",
+         _object({"repo_path": {"type": "string", "minLength": 1, "maxLength": 4096},
+                  "sources": {"type": "object", "additionalProperties": TEXT},
+                  "facts": {"type": "object"},
+                  "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "core_rel": {"type": "string", "minLength": 1, "maxLength": 200},
+                  "shell_rel": {"type": "string", "minLength": 1, "maxLength": 200},
+                  "run_souffle": {"type": "boolean"}, "require_souffle": {"type": "boolean"},
+                  "seconds": SECONDS}), check_chora_arch_firewall_tool),
+    Tool("preflight_chora_falsify", PROVE,
+         "Lower a bounded logos.model-v1 into chora.model-v1 (mode: boundary_hunt) and run a deterministic <100ms boundary-hunt sweep; "
+         "short-circuits heavy Apalache/TLC/Z3 solvers and returns REFUTED with chora.witness-v1 immediately on violation (ADR-0017 / LOGOS-218).",
+         _object({"model": {"type": "object"},
+                  "master_seed": {"type": "integer"},
+                  "max_trajectories": {"type": "integer", "minimum": 1, "maximum": 10_000},
+                  "max_depth": {"type": "integer", "minimum": 1, "maximum": 100},
+                  "budget_ms": {"type": "number", "minimum": 5, "maximum": 5000},
+                  "seconds": SECONDS},
+                 ("model",)), preflight_chora_falsify_tool),
+    Tool("synthesize_chora_clamps", PROVE,
+         "Sweep and bisect the Chora numerical stability frontier over logos.model-v1 parameters to propose linear/interval clamps "
+         "(e.g. lease_timeout_ms >= 3 * max_gc_pause_ms) and discharge them universally in real Z3 (ADR-0017 / LOGOS-218).",
+         _object({"model": {"type": "object"},
+                  "parameter_names": {"type": "array", "items": {"type": "string", "minLength": 1}},
+                  "master_seed": {"type": "integer"},
+                  "max_depth": {"type": "integer", "minimum": 1, "maximum": 100},
+                  "max_k_induction": {"type": "integer", "minimum": 1, "maximum": 32},
+                  "timeout_ms": {"type": "integer", "minimum": 50, "maximum": 60_000},
+                  "seconds": SECONDS},
+                 ("model",)), synthesize_chora_clamps_tool),
+    Tool("emit_chora_model", CHECK,
+         "Folded Glossa (logos emit --target chora): lower a logos.model-v1 spec into canonical chora.model-v1 transition guards and "
+         "equivalent Rust guard functions so proof, code, and simulation never drift (ADR-0017 / LOGOS-218).",
+         _object({"model": {"type": "object"},
+                  "mode": {"enum": ["discrete_step", "boundary_hunt"]},
+                  "master_seed": {"type": "integer"},
+                  "trajectories": {"type": "integer", "minimum": 1, "maximum": 100_000},
+                  "include_rust_guards": {"type": "boolean"},
+                  "seconds": SECONDS},
+                 ("model",)), emit_chora_model_tool),
 )}
 
 
