@@ -7,15 +7,20 @@ no fairness assumption.
 from __future__ import annotations
 
 import itertools
+import json
+import sys
 from collections import deque
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from .. import __version__
 from ..contracts import MODEL, LogosError, validate
 from ..counterexample import trace
 from ..receipt import BOUNDED, REFUTED, UNKNOWN, Backend, Outcome, Subject, claim, issue, worst
+from . import process
+from .process import Limits
 
 MAX_STATES = 1_000_000
 VACUOUS = "VACUOUS_SPEC_ERROR"
@@ -245,6 +250,34 @@ def check(model: dict[str, Any]) -> Outcome:
                    bounds={"depth": graph.depth, "states": len(graph.parent), "exhaustive": graph.exhaustive})
 
 
-def run(model: dict[str, Any]) -> dict[str, Any]:
+def run(model: dict[str, Any], limits: Limits = Limits()) -> dict[str, Any]:  # noqa: B008
     validate(model, MODEL)
-    return issue(Subject(model["name"], "model", model), Backend("logos-statemachine", __version__), lambda: check(model))
+
+    def go() -> Outcome:
+        answer = process.run_python("logos.runners.statemachine", model, limits, prefix="logos-sm-")
+        error = tuple(answer["error"]) if answer["error"] is not None else None
+        return Outcome(answer["status"], bounds=answer["bounds"], claims=answer["claims"],
+                       counterexample=answer["counterexample"], error=error,
+                       statistics=answer["statistics"], result=answer["result"])
+
+    return issue(Subject(model["name"], "model", model), Backend("logos-statemachine", __version__, None, process.sandbox()), go)
+
+
+def _child(_seconds: str, path: str) -> dict[str, Any]:
+    try:
+        model = json.loads(Path(path).read_text(encoding="utf-8"))
+        outcome = check(model)
+        return {
+            "status": outcome.status, "bounds": outcome.bounds, "claims": list(outcome.claims),
+            "counterexample": outcome.counterexample,
+            "error": list(outcome.error) if outcome.error is not None else None,
+            "statistics": outcome.statistics, "result": outcome.result,
+        }
+    except LogosError as error:
+        return {"fatal": [error.code, str(error)]}
+    except MemoryError:
+        return {"fatal": ["MEMORY_LIMIT", "statemachine: exceeded memory limit"]}
+
+
+if __name__ == "__main__":
+    print(json.dumps(_child(*sys.argv[1:])))

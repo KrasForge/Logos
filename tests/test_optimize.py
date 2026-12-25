@@ -5,7 +5,8 @@ import sys
 import pytest
 from conftest import claims
 
-from logos.runners import optimize
+from logos.runners import optimize, process
+from logos.runners.process import Limits
 
 
 def solve(kind, **given):
@@ -79,6 +80,17 @@ def test_knapsack_reports_bounded_status_and_asp_bounds():
 
 def test_ids_have_to_differ():
     assert solve("pareto", items=[{"id": "a"}, {"id": "a"}], objectives=[{"key": "p", "direction": "max"}])["error"]["code"] == "INVALID_DOCUMENT"
+
+
+def test_sandbox_timeout_and_memory_limits():
+    problem = {"contract": "logos.opt-problem-v1", "name": "t", "kind": "cutset", "paths": paths("ab", "bc", "cd")}
+    found = optimize.run(problem)
+    assert found["backend"]["sandbox"] == process.sandbox() and found["backend"]["sandbox"] != "in-process"
+    timed_out = optimize.run(problem, Limits(seconds=0.001))
+    assert (timed_out["status"], timed_out["error"]["code"]) == ("UNKNOWN_OR_TIMEOUT", "TIMEOUT")
+    capped = optimize.run(problem, Limits(seconds=10, memory_mb=8))
+    assert capped["status"] == "UNKNOWN_OR_TIMEOUT"
+    assert capped["error"]["code"] in ("MEMORY_LIMIT", "SOLVER_ERROR")
 
 
 @pytest.mark.integration

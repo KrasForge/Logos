@@ -68,7 +68,7 @@ def check_document(document: Any, *, backend: str = "logos", length: int = 10, l
     contract = document.get("contract") if isinstance(document, dict) else None
     given = _given(limits, memory_mb, USUAL)
     if contract == MODEL:
-        return tla.run_lowered(document, backend, length=length, **given) if backend in ("tlc", "apalache") else statemachine.run(document)
+        return tla.run_lowered(document, backend, length=length, **given) if backend in ("tlc", "apalache") else statemachine.run(document, **given)
     if contract == DATALOG:
         return datalog.run(document, **given)
     if contract == OPT:

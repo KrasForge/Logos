@@ -8,8 +8,11 @@ input always gives the same provenance, and Soufflé gets interned numbers, so m
 from __future__ import annotations
 
 import csv
+import json
 import re
+import sys
 import tempfile
+import time
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -298,8 +301,7 @@ def souffle_program(program: Program, outputs: list[str]) -> tuple[str, list[Con
     return "\n".join(lines) + "\n", list(numbers)
 
 
-def souffle(program: Program, outputs: list[str], limits: Limits) -> Relations:
-    text, constants = souffle_program(program, outputs)
+def _souffle_run(text: str, constants: list[Const], outputs: list[str], limits: Limits) -> Relations:
     with tempfile.TemporaryDirectory(prefix="logos-souffle-") as directory:
         work = Path(directory)
         (work / "program.dl").write_text(text, encoding="utf-8")
@@ -314,6 +316,39 @@ def souffle(program: Program, outputs: list[str], limits: Limits) -> Relations:
         return found
 
 
+def souffle(program: Program, outputs: list[str], limits: Limits) -> Relations:
+    text, constants = souffle_program(program, outputs)
+    return _souffle_run(text, constants, outputs, limits)
+
+
+def _eval_in_process(document: dict[str, Any]) -> dict[str, Any]:
+    outputs: list[str] = document["outputs"]
+    expected: Relations = {name: {tuple(r) for r in rows} for name, rows in document["expected"].items()}
+    program = Program.read(document["rules"], document["facts"])
+    if missing := [n for n in outputs if n not in program.arity]:
+        raise LogosError("INVALID_DOCUMENT", f"no rule or fact mentions {', '.join(missing)}")
+    model = solve(program)
+    derived = {name: model.relations[name] for name in outputs}
+    extra_leaves: dict[str, list[str]] = {}
+    for name in outputs:
+        extra = _sorted(derived[name] - expected[name])
+        if extra:
+            extra_leaves[name] = model.leaves(name, extra[0])
+    mechanisms = document.get("missing_mechanisms", {})
+    defects = [{"kind": m["kind"], "subject": str(row[0]), "message": m["message"], "because": model.leaves(name, row)}
+               for name, m in mechanisms.items() for row in model.rows(name)]
+    souffle_dl, souffle_constants = souffle_program(program, outputs)
+    return {
+        "derived": {n: [list(r) for r in model.rows(n)] for n in outputs},
+        "extra_leaves": extra_leaves,
+        "missing_mechanisms": sorted(defects, key=lambda d: (d["kind"], d["subject"])),
+        "souffle_dl": souffle_dl,
+        "souffle_constants": souffle_constants,
+        "facts": sum(map(len, program.facts.values())),
+        "rules": len(program.rules),
+    }
+
+
 def check(document: dict[str, Any], limits: Limits) -> Outcome:
     outputs: list[str] = document["outputs"]
     expected: Relations = {name: {tuple(r) for r in rows} for name, rows in document["expected"].items()}
@@ -321,11 +356,10 @@ def check(document: dict[str, Any], limits: Limits) -> Outcome:
         raise LogosError("INVALID_DOCUMENT", "expected must name exactly the outputs")
     if not any(expected.values()):
         raise LogosError("VACUOUS_SPEC_ERROR", "no output is expected to hold anything, so rules that derive nothing would pass")
-    program = Program.read(document["rules"], document["facts"])
-    if missing := [n for n in outputs if n not in program.arity]:
-        raise LogosError("INVALID_DOCUMENT", f"no rule or fact mentions {', '.join(missing)}")
-    model = solve(program)
-    derived = {name: model.relations[name] for name in outputs}
+    started = time.monotonic()
+    evaluated = process.run_python("logos.runners.datalog", document, limits, prefix="logos-datalog-")
+    derived: Relations = {name: {tuple(r) for r in rows} for name, rows in evaluated["derived"].items()}
+    extra_leaves: dict[str, list[str]] = evaluated["extra_leaves"]
 
     claims: list[dict[str, Any]] = []
     differences: list[tuple[str, str, list[Row], list[Row]]] = []
@@ -338,8 +372,12 @@ def check(document: dict[str, Any], limits: Limits) -> Outcome:
 
     compare("matches_golden", derived, expected)
     error = None
+    remaining = limits.seconds - (time.monotonic() - started)
     try:
-        compare("souffle_agrees", souffle(program, outputs, limits), derived)
+        if remaining <= 0:
+            raise LogosError("TIMEOUT", f"souffle: no time left within {limits.seconds:g} s")
+        souffle_out = _souffle_run(evaluated["souffle_dl"], evaluated["souffle_constants"], outputs, Limits(remaining, limits.memory_mb))
+        compare("souffle_agrees", souffle_out, derived)
     except LogosError as problem:
         claims.append(claim("souffle_agrees", UNKNOWN, f"{problem.code}: {problem}"))
         error = (problem.code, str(problem))
@@ -353,16 +391,12 @@ def check(document: dict[str, Any], limits: Limits) -> Outcome:
     if differences:
         what, name, absent, extra = min(differences, key=lambda d: (len(d[2]) + len(d[3]), d[1]))
         state = {"output": name, "missing": [list(r) for r in absent[:5]], "unexpected": [list(r) for r in extra[:5]],
-                 "because": model.leaves(name, extra[0]) if extra and extra[0] in derived[name] else []}
+                 "because": extra_leaves.get(name, []) if extra and extra[0] in derived[name] else []}
         counterexample = trace(document["name"], what, "relation", [(None, state)], source="logos-datalog")
     status = worst(claims)
-    mechanisms = document.get("missing_mechanisms", {})
-    defects = [{"kind": m["kind"], "subject": str(row[0]), "message": m["message"], "because": model.leaves(name, row)}
-               for name, m in mechanisms.items() for row in model.rows(name)]
-    return Outcome(status, bounds={"facts": sum(map(len, program.facts.values()))}, claims=claims, counterexample=counterexample,
-                   error=error if status != BOUNDED else None, statistics={"rules": len(program.rules), "derived": sum(map(len, derived.values()))},
-                   result={"derived": {n: [list(r) for r in model.rows(n)] for n in outputs},
-                           "missing_mechanisms": sorted(defects, key=lambda d: (d["kind"], d["subject"]))})
+    return Outcome(status, bounds={"facts": evaluated["facts"]}, claims=claims, counterexample=counterexample,
+                   error=error if status != BOUNDED else None, statistics={"rules": evaluated["rules"], "derived": sum(map(len, derived.values()))},
+                   result={"derived": evaluated["derived"], "missing_mechanisms": evaluated["missing_mechanisms"]})
 
 
 def run(document: dict[str, Any], limits: Limits = Limits()) -> dict[str, Any]:  # noqa: B008
@@ -370,3 +404,16 @@ def run(document: dict[str, Any], limits: Limits = Limits()) -> dict[str, Any]: 
     digest = toolchain.entry_digest("souffle") if toolchain.available("souffle") else None
     backend = Backend("logos-datalog+souffle", f"{__version__}+{toolchain.lock()['souffle']['version']}", digest, process.sandbox())
     return issue(Subject(document["name"], "datalog", document), backend, lambda: check(document, limits))
+
+
+def _child(_seconds: str, path: str) -> dict[str, Any]:
+    try:
+        return _eval_in_process(json.loads(Path(path).read_text(encoding="utf-8")))
+    except LogosError as error:
+        return {"fatal": [error.code, str(error)]}
+    except MemoryError:
+        return {"fatal": ["MEMORY_LIMIT", "datalog: exceeded memory limit"]}
+
+
+if __name__ == "__main__":
+    print(json.dumps(_child(*sys.argv[1:])))
