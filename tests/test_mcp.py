@@ -22,7 +22,16 @@ from logos.mcp import server
 from logos.mcp.access import CHECK, LOCAL, Caller, Tokens
 from logos.mcp.tools import SPILL_BYTES, TOOLS, Service
 
-ALL = {"run_model_check", "run_z3_check", "run_lean_proof", "verify_datalog_equivalence", "solve_cutset_or_frontier", "check_contract_drift", "read_result"}
+ALL = {
+    "run_model_check",
+    "run_z3_check",
+    "run_lean_proof",
+    "verify_datalog_equivalence",
+    "solve_cutset_or_frontier",
+    "verify_steganos_attestation",
+    "check_contract_drift",
+    "read_result",
+}
 TOKEN, WEAK = "a" * 40, "b" * 40
 
 
@@ -58,6 +67,15 @@ def test_every_tool_answers(ask):
     assert ask("run_z3_check", smt2="(declare-const violation Bool)(assert (not violation))")["status"] == "PROVEN_UNBOUNDED"
     assert ask("verify_datalog_equivalence", check=fixture("datalog_reachability.json"))["status"] == "VERIFIED_BOUNDED"
     assert ask("solve_cutset_or_frontier", problem={"contract": "logos.opt-problem-v1", "name": "n", "kind": "cutset", "paths": [{"id": "1", "elements": ["a"]}]})["result"]["picked"] == ["a"]
+    assert ask("verify_steganos_attestation", check={
+        "contract": "logos.steganos-check-v1",
+        "name": "tlp-green-ok",
+        "kind": "tlp_disclosure",
+        "tlp_disclosure": {
+            "target_tlp": "GREEN",
+            "disclosed_spans": [{"span_id": "s1", "source_tlp": "RED", "redacted": True, "commitment": "sha256:" + "a" * 64}],
+        },
+    })["status"] == "PROVEN_UNBOUNDED"
     assert ask("check_contract_drift", run=False)["freshness"] == "UNCHECKED"
 
 

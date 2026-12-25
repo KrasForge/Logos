@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__, catalog, drift, toolchain
-from .contracts import BINDING, DATALOG, OPT, RECEIPT, LogosError, load, validate
+from .contracts import BINDING, DATALOG, OPT, RECEIPT, STEGANOS, LogosError, load, validate
 from .counterexample import export
 from .receipt import EXIT, EXIT_STALE, PASSING, REFUTED, UNKNOWN
 from .runners.process import Limits
@@ -152,7 +152,11 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--cfg", type=Path)
     c.add_argument("--upstream", action="append", default=[], metavar="NAME=DIRECTORY")
     c.add_argument("--jobs", type=int, default=2)
-    for name, contract, text in (("solve-opt", OPT, "solve a logos.opt-problem-v1"), ("check-datalog", DATALOG, "check rules against their golden result")):
+    for name, contract, text in (
+        ("solve-opt", OPT, "solve a logos.opt-problem-v1"),
+        ("check-datalog", DATALOG, "check rules against their golden result"),
+        ("check-steganos", STEGANOS, "verify TEE quotes, zkTLS/ZK receipts and TLP selective disclosure"),
+    ):
         c = add(name, document, text, solver=True)
         c.add_argument("file", type=Path)
         c.set_defaults(contract=contract)

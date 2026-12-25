@@ -12,7 +12,7 @@ from typing import Any
 
 from .. import drift
 from ..catalog import Catalog, check_document
-from ..contracts import DATALOG, MODEL, OPT, LogosError, canonical, digest
+from ..contracts import DATALOG, MODEL, OPT, STEGANOS, LogosError, canonical, digest
 from ..counterexample import export
 from ..receipt import Backend, Subject, issue
 from ..runners import lean, smt, tla
@@ -189,6 +189,10 @@ TOOLS = {tool.name: tool for tool in (
     Tool("solve_cutset_or_frontier", CHECK,
          "Solve a logos.opt-problem-v1: the smallest set that cuts every path, the best selection within a budget, or the Pareto frontier.",
          _object({"problem": {"type": "object"}, "seconds": SECONDS}, ("problem",)), _document(OPT, "problem")),
+    Tool("verify_steganos_attestation", CHECK,
+         "Verify hardware TEE attestation quotes, external ZK proof or zkTLS presentations, and monotonic TLP selective disclosure "
+         "(logos.steganos-check-v1) inside the sandbox.",
+         _object({"check": {"type": "object"}, "seconds": SECONDS}, ("check",)), _document(STEGANOS, "check")),
     Tool("check_contract_drift", CHECK,
          "Say for stored proofs whether they hold and still speak about the code as it is. `observed` holds the digests of the files as the caller "
          "sees them: repository -> path -> sha256:... . A file nobody has looked at makes a proof UNCHECKED, not FRESH.",
