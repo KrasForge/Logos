@@ -10,8 +10,8 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 from . import drift, receipt, toolchain
-from .contracts import BINDING, DATALOG, MODEL, OPT, RECEIPT, LogosError, data, file_digest, load, validate
-from .runners import datalog, lean, optimize, smt, statemachine, tla
+from .contracts import BINDING, DATALOG, MODEL, OPT, RECEIPT, STEGANOS, LogosError, data, file_digest, load, validate
+from .runners import datalog, lean, optimize, smt, statemachine, steganos, tla
 from .runners.process import LONG, USUAL, Limits
 
 
@@ -73,6 +73,8 @@ def check_document(document: Any, *, backend: str = "logos", length: int = 10, l
         return datalog.run(document, **given)
     if contract == OPT:
         return optimize.run(document, **given)
+    if contract == STEGANOS:
+        return steganos.run(document, **given)
     raise LogosError("INVALID_DOCUMENT", f"{contract!r} is not something to check")
 
 

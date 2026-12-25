@@ -48,7 +48,8 @@
             "policy",
             "lean",
             "datalog",
-            "optimization"
+            "optimization",
+            "steganos"
           ]
         },
         "digest": {

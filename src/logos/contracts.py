@@ -1,4 +1,4 @@
-"""The six JSON contracts: validation, canonical bytes and digests."""
+"""The JSON contracts: validation, canonical bytes and digests."""
 
 from __future__ import annotations
 
@@ -14,10 +14,11 @@ from referencing import Registry, Resource
 MODEL = "logos.model-v1"
 DATALOG = "logos.datalog-check-v1"
 OPT = "logos.opt-problem-v1"
+STEGANOS = "logos.steganos-check-v1"
 RECEIPT = "logos.receipt-v1"
 COUNTEREXAMPLE = "logos.counterexample-v1"
 BINDING = "logos.binding-v1"
-ALL = (MODEL, DATALOG, OPT, RECEIPT, COUNTEREXAMPLE, BINDING)
+ALL = (MODEL, DATALOG, OPT, STEGANOS, RECEIPT, COUNTEREXAMPLE, BINDING)
 
 
 class LogosError(Exception):
