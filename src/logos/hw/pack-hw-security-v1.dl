@@ -1,0 +1,167 @@
+// ============================================================================
+// pack-hw-security-v1.dl — Stratified Souffle 2.5 Hardware Security Rule Pack
+// Domain IV (ADR-0018, MORPHE-104):
+//   - SAB-HW-02: Unsynchronized multi-bit bus CDC & async-reset comb glitches
+//   - SAB-HW-04: Secret key-to-debug/JTAG/UART/MMIO non-interference taint,
+//                rare-trigger hardware trojan cones, & missing lock-bit checks
+// ============================================================================
+
+// --- Base basanos.facts-v1 (hw_rtl) EDB relations ---
+.decl signal_clock(sig: symbol, clk: symbol)
+.input signal_clock
+
+.decl signal_width(sig: symbol, width: number)
+.input signal_width
+
+.decl signal_flow(src: symbol, dst: symbol)
+.input signal_flow
+
+.decl cdc_sync_edge(src: symbol, dst: symbol, sync_kind: symbol)
+.input cdc_sync_edge
+
+.decl async_reset_net(net: symbol)
+.input async_reset_net
+
+.decl comb_logic_output(sig: symbol)
+.input comb_logic_output
+
+.decl async_reset_sink(reg: symbol, rst_net: symbol)
+.input async_reset_sink
+
+.decl reset_sync_bridge(rst_net: symbol)
+.input reset_sync_bridge
+
+// --- Secret non-interference, hardware trojans & lock-bit EDB relations ---
+.decl secret_key_signal(sig: symbol)
+.input secret_key_signal
+
+.decl observable_sink(sig: symbol, port_kind: symbol)
+.input observable_sink
+
+.decl mask_or_zeroize_gate(sig: symbol)
+.input mask_or_zeroize_gate
+
+.decl trigger_cone(sig: symbol, fan_in: number, rare_cmp_bits: number)
+.input trigger_cone
+
+.decl gates_privilege_or_mux(trig: symbol, target: symbol)
+.input gates_privilege_or_mux
+
+.decl trojan_threshold(min_fanin: number, min_rare_bits: number)
+.input trojan_threshold
+
+.decl lock_protected_reg(reg: symbol, lock_bit: symbol)
+.input lock_protected_reg
+
+.decl reg_write_path(writer: symbol, reg: symbol)
+.input reg_write_path
+
+.decl write_guarded_by_lock(writer: symbol, reg: symbol, lock_bit: symbol)
+.input write_guarded_by_lock
+
+// --- Stratum 0: Synchronizers, CDC crossings, and combinational reset cones ---
+.decl multi_bit_sync_valid(src: symbol, dst: symbol)
+multi_bit_sync_valid(Src, Dst) :- cdc_sync_edge(Src, Dst, "gray").
+multi_bit_sync_valid(Src, Dst) :- cdc_sync_edge(Src, Dst, "async_fifo").
+multi_bit_sync_valid(Src, Dst) :- cdc_sync_edge(Src, Dst, "handshake").
+
+.decl single_bit_sync_valid(src: symbol, dst: symbol)
+single_bit_sync_valid(Src, Dst) :- cdc_sync_edge(Src, Dst, _).
+
+.decl cdc_crossing(src: symbol, dst: symbol, src_clk: symbol, dst_clk: symbol)
+.output cdc_crossing
+cdc_crossing(Src, Dst, SrcClk, DstClk) :-
+    signal_flow(Src, Dst),
+    signal_clock(Src, SrcClk),
+    signal_clock(Dst, DstClk),
+    SrcClk != DstClk.
+
+.decl comb_reaches(src: symbol, dst: symbol)
+comb_reaches(Src, Src) :- comb_logic_output(Src).
+comb_reaches(Src, Dst) :- comb_reaches(Src, Mid), signal_flow(Mid, Dst).
+
+.decl comb_drives_reset(comb_src: symbol, rst_net: symbol)
+comb_drives_reset(CombSrc, RstNet) :-
+    comb_reaches(CombSrc, RstNet),
+    async_reset_net(RstNet).
+
+// --- Stratum 1: Unmasked taint closure & stratified negation violations ---
+.decl unmasked_flow(src: symbol, dst: symbol)
+unmasked_flow(Src, Dst) :-
+    signal_flow(Src, Dst),
+    !mask_or_zeroize_gate(Dst).
+
+.decl secret_taint(key: symbol, sig: symbol)
+.output secret_taint
+secret_taint(Key, Key) :-
+    secret_key_signal(Key),
+    !mask_or_zeroize_gate(Key).
+secret_taint(Key, Dst) :-
+    secret_taint(Key, Mid),
+    unmasked_flow(Mid, Dst).
+
+// SAB-HW-02a: Unsynchronized multi-bit bus CDC (bare 2-FF is NOT valid for width > 1)
+.decl cdc_multibit_violation(src: symbol, dst: symbol, src_clk: symbol, dst_clk: symbol, width: number)
+.output cdc_multibit_violation
+cdc_multibit_violation(Src, Dst, SrcClk, DstClk, Width) :-
+    cdc_crossing(Src, Dst, SrcClk, DstClk),
+    signal_width(Src, Width),
+    Width > 1,
+    !multi_bit_sync_valid(Src, Dst).
+
+// SAB-HW-02b: Unsynchronized single-bit CDC
+.decl cdc_singlebit_violation(src: symbol, dst: symbol, src_clk: symbol, dst_clk: symbol)
+.output cdc_singlebit_violation
+cdc_singlebit_violation(Src, Dst, SrcClk, DstClk) :-
+    cdc_crossing(Src, Dst, SrcClk, DstClk),
+    signal_width(Src, 1),
+    !single_bit_sync_valid(Src, Dst).
+
+// SAB-HW-02c: Combinational glitch feeding an asynchronous reset without reset-sync bridge
+.decl async_reset_glitch_violation(reg: symbol, rst_net: symbol, comb_src: symbol)
+.output async_reset_glitch_violation
+async_reset_glitch_violation(Reg, RstNet, CombSrc) :-
+    async_reset_sink(Reg, RstNet),
+    comb_drives_reset(CombSrc, RstNet),
+    !reset_sync_bridge(RstNet).
+
+// SAB-HW-04a: Secret key non-interference taint reaching debug/JTAG/UART/MMIO sink
+.decl key_exfiltration_violation(key: symbol, sink: symbol, port_kind: symbol)
+.output key_exfiltration_violation
+key_exfiltration_violation(Key, Sink, PortKind) :-
+    secret_taint(Key, Sink),
+    observable_sink(Sink, PortKind).
+
+// SAB-HW-04b: Rare-trigger hardware trojan cone gating privilege bit or mux
+.decl rare_trojan_trigger_violation(trig: symbol, target: symbol, fan_in: number, rare_bits: number)
+.output rare_trojan_trigger_violation
+rare_trojan_trigger_violation(Trig, Target, FanIn, RareBits) :-
+    trigger_cone(Trig, FanIn, RareBits),
+    trojan_threshold(MinFanIn, MinRareBits),
+    FanIn >= MinFanIn,
+    RareBits >= MinRareBits,
+    gates_privilege_or_mux(Trig, Target).
+
+// SAB-HW-04c: Missing lock-bit enforcement on security-critical register write path
+.decl missing_lock_bit_violation(writer: symbol, reg: symbol, lock_bit: symbol)
+.output missing_lock_bit_violation
+missing_lock_bit_violation(Writer, Reg, LockBit) :-
+    lock_protected_reg(Reg, LockBit),
+    reg_write_path(Writer, Reg),
+    !write_guarded_by_lock(Writer, Reg, LockBit).
+
+// Unified hardware security findings relation
+.decl hw_security_violation(rule_id: symbol, primary: symbol, secondary: symbol, detail: symbol)
+.output hw_security_violation
+hw_security_violation("SAB-HW-02:CDC_MULTIBIT", Src, Dst, SrcClk) :-
+    cdc_multibit_violation(Src, Dst, SrcClk, _, _).
+hw_security_violation("SAB-HW-02:CDC_SINGLEBIT", Src, Dst, SrcClk) :-
+    cdc_singlebit_violation(Src, Dst, SrcClk, _).
+hw_security_violation("SAB-HW-02:ASYNC_RESET_GLITCH", Reg, RstNet, CombSrc) :-
+    async_reset_glitch_violation(Reg, RstNet, CombSrc).
+hw_security_violation("SAB-HW-04:KEY_EXFILTRATION", Key, Sink, PortKind) :-
+    key_exfiltration_violation(Key, Sink, PortKind).
+hw_security_violation("SAB-HW-04:RARE_TROJAN_TRIGGER", Trig, Target, "rare_trigger_cone") :-
+    rare_trojan_trigger_violation(Trig, Target, _, _).
+hw_security_violation("SAB-HW-04:MISSING_LOCK_BIT", Writer, Reg, LockBit) :-
+    missing_lock_bit_violation(Writer, Reg, LockBit).
