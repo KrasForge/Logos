@@ -1,0 +1,55 @@
+{
+  "contract": "logos.datalog-check-v1",
+  "name": "kg_bitemporal_conflict",
+  "rules": "% Transaction-time supersession as of the query cutoff.\nsuperseded_by_cutoff(Id) :- as_of(T), superseded_at(Id, SupAt), le(SupAt, T).\n\n% Assertions active at transaction-time cutoff (recorded_at <= as_of and not yet superseded).\nactive_assertion(Id, Subj, Pred, Obj, Stance, VFrom, VTo) :- as_of(T), assertion(Id, Subj, Pred, Obj, Stance, VFrom, VTo), recorded(Id, RecAt), le(RecAt, T), not superseded_by_cutoff(Id).\nactive_support(Id, Subj, Pred, Obj, VFrom, VTo) :- active_assertion(Id, Subj, Pred, Obj, \"SUPPORTS\", VFrom, VTo).\nactive_refute(Id, Subj, Pred, Obj, VFrom, VTo) :- active_assertion(Id, Subj, Pred, Obj, \"REFUTES\", VFrom, VTo).\n\n% Functional-property conflict: two active SUPPORTS assertions on the same (subject, functional_predicate)\n% with distinct object values and overlapping [valid_from, valid_to] intervals.\nfunctional_conflict(Subj, Pred, Id1, Obj1, Id2, Obj2) :- functional_predicate(Pred), active_support(Id1, Subj, Pred, Obj1, S1, E1), active_support(Id2, Subj, Pred, Obj2, S2, E2), lt(Id1, Id2), ne(Obj1, Obj2), le(S1, E2), le(S2, E1).\n\n% Direct stance conflict: active SUPPORTS vs REFUTES on the same triple in overlapping valid time.\nstance_conflict(Subj, Pred, Obj, SupId, RefId) :- active_support(SupId, Subj, Pred, Obj, S1, E1), active_refute(RefId, Subj, Pred, Obj, S2, E2), le(S1, E2), le(S2, E1).\n",
+  "facts": {
+    "as_of": [
+      ["2026-12-25"]
+    ],
+    "functional_predicate": [
+      ["headquartered_in"],
+      ["incorporated_in"]
+    ],
+    "assertion": [
+      ["a1", "acme_corp", "headquartered_in", "berlin", "SUPPORTS", 2020, 2022],
+      ["a2", "acme_corp", "headquartered_in", "vienna", "SUPPORTS", 2023, 2026],
+      ["a3", "acme_corp", "headquartered_in", "munich", "SUPPORTS", 2020, 2022],
+      ["b1", "beta_holdings", "headquartered_in", "zurich", "SUPPORTS", 2021, 2025],
+      ["b2", "beta_holdings", "headquartered_in", "dublin", "SUPPORTS", 2024, 2026],
+      ["g1", "gamma_inc", "headquartered_in", "paris", "SUPPORTS", 2021, 2025],
+      ["g2", "gamma_inc", "headquartered_in", "lyon", "SUPPORTS", 2021, 2025],
+      ["d1", "delta_labs", "operates_in", "berlin", "SUPPORTS", 2020, 2026],
+      ["d2", "delta_labs", "operates_in", "tokyo", "SUPPORTS", 2020, 2026],
+      ["e1", "epsilon_org", "headquartered_in", "london", "SUPPORTS", 2022, 2025],
+      ["e2", "epsilon_org", "headquartered_in", "london", "REFUTES", 2023, 2026]
+    ],
+    "recorded": [
+      ["a1", "2021-01-01"],
+      ["a2", "2023-02-01"],
+      ["a3", "2027-01-01"],
+      ["b1", "2022-01-01"],
+      ["b2", "2024-06-01"],
+      ["g1", "2021-05-01"],
+      ["g2", "2024-03-01"],
+      ["d1", "2021-01-01"],
+      ["d2", "2021-01-01"],
+      ["e1", "2022-03-01"],
+      ["e2", "2023-07-01"]
+    ],
+    "superseded_at": [
+      ["g1", "2024-03-01"]
+    ]
+  },
+  "outputs": [
+    "functional_conflict",
+    "stance_conflict"
+  ],
+  "expected": {
+    "functional_conflict": [
+      ["beta_holdings", "headquartered_in", "b1", "zurich", "b2", "dublin"]
+    ],
+    "stance_conflict": [
+      ["epsilon_org", "headquartered_in", "london", "e1", "e2"]
+    ]
+  }
+}
