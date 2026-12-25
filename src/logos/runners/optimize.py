@@ -6,15 +6,19 @@ answers the first in the order of the input is taken, so the same problem always
 
 from __future__ import annotations
 
+import json
+import sys
 import time
 from collections import Counter
+from pathlib import Path
 from typing import Any
 
 import clingo
 
 from ..contracts import OPT, LogosError, validate
 from ..counterexample import trace
-from ..receipt import PROVEN, REFUTED, UNKNOWN, Backend, Outcome, Subject, claim, issue, worst
+from ..receipt import BOUNDED, REFUTED, UNKNOWN, Backend, Outcome, Subject, claim, issue, worst
+from . import process
 from .process import Limits
 
 LARGEST = 2**31 - 1  # Clingo's numbers
@@ -121,10 +125,17 @@ def cutset(problem: dict[str, Any], deadline: float) -> Outcome:
     if not all(path & set(picked) for path in closed):
         raise LogosError("SOLVER_ERROR", "the answer of the solver does not cut every path")
     exact = method != "greedy"
-    claims = [claim("cuts_every_path", REFUTED if open_paths else PROVEN), claim("no_smaller_set", PROVEN if exact else UNKNOWN, "" if exact else "greedy")]
+    bounds: dict[str, Any] = {
+        "paths": len(problem["paths"]),
+        "candidates": len(candidates),
+        "method": method,
+        "max_items": MOST_ITEMS,
+        **({"exact_limit": limit} if limit is not None else {}),
+    }
+    claims = [claim("cuts_every_path", REFUTED if open_paths else BOUNDED), claim("no_smaller_set", BOUNDED if exact else UNKNOWN, "" if exact else "greedy")]
     status = worst(claims)
     run = trace(problem["name"], "cuts_every_path", "witness", [(None, {"path": open_paths[0], "elements": []})], source="clingo", minimal=True) if open_paths else None
-    return Outcome(status, claims=claims, counterexample=run, error=("INCONCLUSIVE", "the set cuts every path, but a smaller one may exist") if status == UNKNOWN else None,
+    return Outcome(status, bounds=bounds, claims=claims, counterexample=run, error=("INCONCLUSIVE", "the set cuts every path, but a smaller one may exist") if status == UNKNOWN else None,
                    result={"picked": picked, "optimal": exact, "method": method, "uncuttable": open_paths})
 
 
@@ -141,7 +152,8 @@ def knapsack(problem: dict[str, Any], deadline: float) -> Outcome:
         if sum(items[i]["value"] for i in picked) != best or sum(items[i].get("cost", 0) for i in picked) > budget:
             raise LogosError("SOLVER_ERROR", "the answer of the solver does not fit the problem")
     chosen = [items[i] for i in picked]
-    return Outcome(PROVEN, claims=[claim("within_budget", PROVEN), claim("no_better_selection", PROVEN)],
+    bounds = {"items": len(problem["items"]), "budget": budget, "int_max": LARGEST, "max_items": MOST_ITEMS}
+    return Outcome(BOUNDED, bounds=bounds, claims=[claim("within_budget", BOUNDED), claim("no_better_selection", BOUNDED)],
                    result={"picked": [i["id"] for i in chosen], "value": sum(i["value"] for i in chosen), "cost": sum(i.get("cost", 0) for i in chosen)})
 
 
@@ -156,7 +168,17 @@ def pareto(problem: dict[str, Any], deadline: float) -> Outcome:
     if answer is None:
         raise LogosError("SOLVER_ERROR", "clingo has no answer")
     dominated = {s.arguments[0].number for s in answer[0] if s.name == "dominated"}
-    return Outcome(PROVEN, claims=[claim("exactly_the_undominated", PROVEN)], result={"picked": [i["id"] for n, i in enumerate(items) if n not in dominated]})
+    bounds = {"items": len(items), "objectives": len(problem["objectives"]), "max_items": MOST_ITEMS}
+    return Outcome(BOUNDED, bounds=bounds, claims=[claim("exactly_the_undominated", BOUNDED)], result={"picked": [i["id"] for n, i in enumerate(items) if n not in dominated]})
+
+
+def _solve(problem: dict[str, Any], deadline: float) -> Outcome:
+    entries = problem.get("items") or problem.get("paths") or []
+    if len(entries) > MOST_ITEMS:
+        raise LogosError("INVALID_DOCUMENT", f"more than {MOST_ITEMS} entries")
+    if len({e["id"] for e in entries}) != len(entries):
+        raise LogosError("INVALID_DOCUMENT", "the ids are not unique")
+    return {"cutset": cutset, "knapsack": knapsack, "pareto": pareto}[problem["kind"]](problem, deadline)
 
 
 def run(problem: dict[str, Any], limits: Limits = Limits()) -> dict[str, Any]:  # noqa: B008
@@ -168,6 +190,30 @@ def run(problem: dict[str, Any], limits: Limits = Limits()) -> dict[str, Any]:  
             raise LogosError("INVALID_DOCUMENT", f"more than {MOST_ITEMS} entries")
         if len({e["id"] for e in entries}) != len(entries):
             raise LogosError("INVALID_DOCUMENT", "the ids are not unique")
-        return {"cutset": cutset, "knapsack": knapsack, "pareto": pareto}[problem["kind"]](problem, time.monotonic() + limits.seconds)
+        answer = process.run_python("logos.runners.optimize", problem, limits, prefix="logos-clingo-")
+        error = tuple(answer["error"]) if answer["error"] is not None else None
+        return Outcome(answer["status"], bounds=answer["bounds"], claims=answer["claims"],
+                       counterexample=answer["counterexample"], error=error,
+                       statistics=answer["statistics"], result=answer["result"])
 
-    return issue(Subject(problem["name"], "optimization", problem), Backend("clingo", clingo.__version__), solve)
+    return issue(Subject(problem["name"], "optimization", problem), Backend("clingo", clingo.__version__, None, process.sandbox()), solve)
+
+
+def _child(seconds: str, path: str) -> dict[str, Any]:
+    try:
+        problem = json.loads(Path(path).read_text(encoding="utf-8"))
+        outcome = _solve(problem, time.monotonic() + float(seconds))
+        return {
+            "status": outcome.status, "bounds": outcome.bounds, "claims": list(outcome.claims),
+            "counterexample": outcome.counterexample,
+            "error": list(outcome.error) if outcome.error is not None else None,
+            "statistics": outcome.statistics, "result": outcome.result,
+        }
+    except LogosError as error:
+        return {"fatal": [error.code, str(error)]}
+    except MemoryError:
+        return {"fatal": ["MEMORY_LIMIT", "clingo: exceeded memory limit"]}
+
+
+if __name__ == "__main__":
+    print(json.dumps(_child(*sys.argv[1:])))

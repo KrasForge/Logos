@@ -106,7 +106,7 @@ def trace(options: argparse.Namespace) -> int:
         document = json.loads(options.file.read_text(encoding="utf-8"))
     except (OSError, ValueError) as error:
         raise LogosError("INVALID_DOCUMENT", f"{options.file}: {error}") from error
-    text = export.export(document, options.to)
+    text = export.export(document, options.to, minimize=options.shrink)
     if options.output:
         options.output.write_text(text, encoding="utf-8")
     else:
@@ -166,6 +166,7 @@ def parser() -> argparse.ArgumentParser:
     c = add("trace", trace, "turn a counterexample into something else")
     c.add_argument("file", type=Path, help="a counterexample, or a receipt with one")
     c.add_argument("--to", choices=sorted(export.FORMATS), default="text")
+    c.add_argument("--shrink", action="store_true", help="remove redundant cycles from the trace before exporting")
     c.add_argument("--output", type=Path)
     c = add("toolchain", tools, "show or install the pinned solvers")
     c.add_argument("action", choices=["status", "install"], nargs="?", default="status")

@@ -24,14 +24,14 @@ def test_a_memory_limit_counts_without_a_time_limit(options, usual, long, tmp_pa
         return run
 
     for module, name in ((catalog.tla, "run_tlc"), (catalog.tla, "run_apalache"), (catalog.lean, "run_file"), (catalog.smt, "run_file"), (catalog.smt, "run_model"),
-                         (catalog.datalog, "run"), (catalog.optimize, "run")):
+                         (catalog.datalog, "run"), (catalog.optimize, "run"), (catalog.statemachine, "run")):
         monkeypatch.setattr(module, name, runner(f"{module.__name__.split('.')[-1]}.{name}"))
     for file, text in (("a.tla", ""), ("a.lean", ""), ("a.smt2", ""), ("a.py", 'UPSTREAM = "Up"\n'), ("a.json", '{"contract": "logos.datalog-check-v1"}'),
-                       ("b.json", '{"contract": "logos.opt-problem-v1"}')):
+                       ("b.json", '{"contract": "logos.opt-problem-v1"}'), ("c.json", '{"contract": "logos.model-v1"}')):
         (tmp_path / file).write_text(text)
         assert cli.main(["check", str(tmp_path / file), "--upstream", f"Up={tmp_path}", *options]) == 3
     assert cli.main(["check", str(tmp_path / "a.tla"), "--backend", "apalache", *options]) == 3
-    assert seen == {"tla.run_tlc": usual, "smt.run_file": usual, "datalog.run": usual, "optimize.run": usual,
+    assert seen == {"tla.run_tlc": usual, "smt.run_file": usual, "datalog.run": usual, "optimize.run": usual, "statemachine.run": usual,
                     "tla.run_apalache": long, "lean.run_file": long, "smt.run_model": long}
 
 

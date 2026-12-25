@@ -4,7 +4,8 @@ import random
 import pytest
 from conftest import claims, fixture
 
-from logos.runners import statemachine, tla
+from logos.runners import process, statemachine, tla
+from logos.runners.process import Limits
 
 TURNSTILE = fixture("model_turnstile.json")
 
@@ -66,6 +67,27 @@ def test_a_deadlock_is_refuted_as_vacuous():
     model["actions"][2]["guard"] = op("and", op("not", var("open")), op("==", var("state"), "on"))
     found = statemachine.run(model)
     assert (found["status"], found["error"]["code"], found["counterexample"]["kind"]) == ("REFUTED", "VACUOUS_SPEC_ERROR", "deadlock")
+
+
+def test_sandbox_timeout_and_memory_limits():
+    found = statemachine.run(TURNSTILE)
+    assert found["backend"]["sandbox"] == process.sandbox() and found["backend"]["sandbox"] != "in-process"
+    huge = {
+        "contract": "logos.model-v1", "name": "big",
+        "variables": {"a": {"type": "int", "min": 0, "max": 200}, "b": {"type": "int", "min": 0, "max": 200}},
+        "init": op("and", op("==", var("a"), 0), op("==", var("b"), 0)),
+        "actions": [
+            {"name": "inc_a", "guard": op("<", var("a"), 200), "effect": {"a": op("+", var("a"), 1)}},
+            {"name": "inc_b", "guard": op("<", var("b"), 200), "effect": {"b": op("+", var("b"), 1)}},
+        ],
+        "terminal": op("and", op("==", var("a"), 200), op("==", var("b"), 200)),
+        "properties": [{"name": "ok", "kind": "invariant", "expr": op(">=", var("a"), 0)}],
+    }
+    timed_out = statemachine.run(huge, Limits(seconds=0.01))
+    assert (timed_out["status"], timed_out["error"]["code"]) == ("UNKNOWN_OR_TIMEOUT", "TIMEOUT")
+    capped = statemachine.run(TURNSTILE, Limits(seconds=10, memory_mb=8))
+    assert capped["status"] == "UNKNOWN_OR_TIMEOUT"
+    assert capped["error"]["code"] in ("MEMORY_LIMIT", "SOLVER_ERROR")
 
 
 def random_model(rng):

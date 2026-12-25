@@ -3,16 +3,19 @@
 from __future__ import annotations
 
 import contextlib
+import json
 import os
 import resource
 import shutil
 import signal
 import subprocess
 import sys
+import tempfile
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
+from typing import Any
 
 from .. import toolchain
 from ..contracts import LogosError, data
@@ -57,8 +60,11 @@ def _confined(work: Path, visible: Sequence[Path] = ()) -> list[str]:
             argv += ["--ro-bind", str(path), str(path)]
     shown = ["/usr", "/etc/alternatives", *map(str, Path("/etc").glob("java*")), "/etc/crypto-policies", "/etc/ld.so.cache", "/opt/java", toolchain.home(), sys.prefix, sys.base_prefix,
              Path(os.path.realpath(sys.executable)).parents[1], Path(__file__).parents[2], data("schemas"), data("toolchain.lock.json")]
-    if os.path.islink(sys.executable):  # a virtual environment's python may go through another link
-        shown.append((Path(sys.executable).parent / os.readlink(sys.executable)).parents[1])
+    link = Path(sys.executable)
+    while link.is_symlink():  # a virtual environment's python may go through several links
+        link = link.parent / link.readlink()
+        if len(link.parents) > 1:
+            shown.append(link.parents[1])
     for source in dict.fromkeys(str(s) for s in [*shown, *visible]):
         argv += ["--ro-bind-try", source, source]
     return [*argv, "--bind", str(work), str(work), "--chdir", str(work)]
@@ -96,3 +102,23 @@ def run(command: Sequence[str | Path], work: Path, limits: Limits, *, env: Mappi
             stream.seek(0)
             texts.append(stream.read(LONGEST_OUTPUT).decode("utf-8", "replace"))
     return Finished(child.returncode, texts[0], texts[1])
+
+
+def run_python(module: str, payload: dict[str, Any], limits: Limits, *, prefix: str = "logos-py-",
+               env: Mapping[str, str] | None = None, visible: Sequence[Path] = ()) -> dict[str, Any]:
+    """Run ``python -I -m <module> <seconds> input.json`` in a sandboxed subprocess with timeout and RLIMIT_AS."""
+    with tempfile.TemporaryDirectory(prefix=prefix) as directory:
+        work = Path(directory)
+        (work / "input.json").write_text(json.dumps(payload), encoding="utf-8")
+        command = [sys.executable, "-I", "-m", module, str(limits.seconds), "input.json"]
+        done = run(command, work, limits, env=env, visible=visible)
+    try:
+        answer: dict[str, Any] = json.loads(done.stdout)
+    except ValueError:
+        stderr = done.stderr[-2000:]
+        if done.returncode in (-6, -9, -11) or "MemoryError" in stderr or "bad_alloc" in stderr:
+            raise LogosError("MEMORY_LIMIT", f"{module}: exceeded memory limit ({limits.memory_mb} MB)") from None
+        raise LogosError("SOLVER_ERROR", f"{module}: {stderr or f'exit code {done.returncode}'}") from None
+    if "fatal" in answer:
+        raise LogosError(*answer["fatal"])
+    return answer

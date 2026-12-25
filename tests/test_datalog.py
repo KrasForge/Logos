@@ -5,8 +5,9 @@ import sys
 import pytest
 from conftest import claims, fixture
 
-from logos.runners import datalog
+from logos.runners import datalog, process
 from logos.runners.datalog import Parser, Program, solve
+from logos.runners.process import Limits
 
 pytestmark = pytest.mark.tool("souffle")
 REACH, ABSENCE = fixture("datalog_reachability.json"), fixture("datalog_absence.json")
@@ -105,3 +106,13 @@ def test_the_parser_reads_comments_and_constants():
     facts, rules = Parser('% one\nf(a, "b", -1, 2.5). // two\np(X) :- q(_, X), q(X, _).').program()
     assert facts[0].args == ("a", "b", -1, 2.5)
     assert len({v for literal in rules[0].body for v in literal.atom.variables()}) == 3  # each _ is a variable of its own
+
+
+def test_python_datalog_runs_sandboxed_with_timeout_and_memory_limits():
+    found = datalog.run(REACH)
+    assert found["backend"]["sandbox"] == process.sandbox() and found["backend"]["sandbox"] != "in-process"
+    timed_out = datalog.run(REACH, Limits(seconds=0.001))
+    assert (timed_out["status"], timed_out["error"]["code"]) == ("UNKNOWN_OR_TIMEOUT", "TIMEOUT")
+    capped = datalog.run(REACH, Limits(seconds=10, memory_mb=8))
+    assert capped["status"] == "UNKNOWN_OR_TIMEOUT"
+    assert capped["error"]["code"] in ("MEMORY_LIMIT", "SOLVER_ERROR")

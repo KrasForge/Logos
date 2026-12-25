@@ -1,5 +1,5 @@
 # The solvers. toolchain.lock.json holds the versions and digests of the downloaded ones; `mise run setup` installs
-# them where only Logos looks. tests/test_toolchain.py keeps the two files in step.
+# them where only Logos looks. tests/test_contracts.py::test_the_pins_agree keeps the two files in step.
 [tools]
 python = "3.12"
 uv = "0.11.30"
