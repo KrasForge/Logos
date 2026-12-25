@@ -1,0 +1,175 @@
+// ============================================================================
+// pack-modulo-custody-v1.dl — Stratified Souffle 2.5 Modulo Custody Pack
+// ADR-0020 (200-Plugin Closed-World Taxonomy & Custody Invariants):
+//   1. No direct pg / neo4j-driver / std::fs import bypass (SAB-LIFE-03)
+//   2. stateless_projector zero SQL/entity write permissions
+//   3. WASM zero-ambient-authority (wasm32-unknown-unknown, bounded fuel,
+//      no WASI net/fs imports, no outbound network)
+//   4. Closure gate against Plugin #201 unless explicit ADR amendment + ref
+// ============================================================================
+
+// --- EDB relations ---
+.decl plugin(plugin_id: symbol, plugin_type: symbol, custody_role: symbol, plugin_number: number)
+.input plugin
+
+.decl plugin_import(plugin_id: symbol, imp: symbol)
+.input plugin_import
+
+.decl forbidden_direct_import(imp: symbol)
+.input forbidden_direct_import
+
+.decl plugin_permission(plugin_id: symbol, perm: symbol)
+.input plugin_permission
+
+.decl sql_write_permission(perm: symbol)
+.input sql_write_permission
+
+.decl allowed_projector_bookmark_perm(perm: symbol)
+.input allowed_projector_bookmark_perm
+
+.decl plugin_wasm_target(plugin_id: symbol, target: symbol)
+.input plugin_wasm_target
+
+.decl plugin_wasm_fuel(plugin_id: symbol, fuel: number)
+.input plugin_wasm_fuel
+
+.decl wasm_max_fuel(cap: number)
+.input wasm_max_fuel
+
+.decl wasi_ambient_import(imp: symbol)
+.input wasi_ambient_import
+
+.decl plugin_outbound_network(plugin_id: symbol)
+.input plugin_outbound_network
+
+.decl plugin_enclave_access(plugin_id: symbol, enclave: symbol)
+.input plugin_enclave_access
+
+.decl plugin_forbidden_enclave(plugin_id: symbol, enclave: symbol)
+.input plugin_forbidden_enclave
+
+.decl canonical_plugin_id(plugin_id: symbol)
+.input canonical_plugin_id
+
+.decl max_plugin_count(cap: number)
+.input max_plugin_count
+
+.decl adr_amendment_approved(plugin_id: symbol, adr_ref: symbol)
+.input adr_amendment_approved
+
+// --- Stratum 0: Helper projections ---
+.decl has_wasm_target(plugin_id: symbol)
+has_wasm_target(Plugin) :- plugin_wasm_target(Plugin, _).
+
+.decl has_wasm_fuel(plugin_id: symbol)
+has_wasm_fuel(Plugin) :- plugin_wasm_fuel(Plugin, _).
+
+.decl has_adr_amendment(plugin_id: symbol)
+has_adr_amendment(Plugin) :- adr_amendment_approved(Plugin, _).
+
+// --- Stratum 1: Four ADR-0020 Architectural Custody Invariants ---
+
+// Invariant 1 (SAB-LIFE-03 / ADR-0013): No direct DB or vault filesystem bypass
+.decl direct_db_fs_bypass_violation(plugin_id: symbol, imp: symbol)
+.output direct_db_fs_bypass_violation
+direct_db_fs_bypass_violation(Plugin, Imp) :-
+    plugin(Plugin, _, _, _),
+    plugin_import(Plugin, Imp),
+    forbidden_direct_import(Imp).
+
+.decl cross_enclave_access_violation(plugin_id: symbol, enclave: symbol)
+.output cross_enclave_access_violation
+cross_enclave_access_violation(Plugin, Enclave) :-
+    plugin(Plugin, _, _, _),
+    plugin_enclave_access(Plugin, Enclave),
+    plugin_forbidden_enclave(Plugin, Enclave).
+
+// Invariant 2: stateless_projector zero SQL/entity write permissions
+.decl stateless_projector_write_violation(plugin_id: symbol, perm: symbol)
+.output stateless_projector_write_violation
+stateless_projector_write_violation(Plugin, Perm) :-
+    plugin(Plugin, _, "stateless_projector", _),
+    plugin_permission(Plugin, Perm),
+    sql_write_permission(Perm),
+    !allowed_projector_bookmark_perm(Perm).
+
+// Invariant 3: WASM zero-ambient-authority (wasm32-unknown-unknown, bounded fuel, no WASI net/fs)
+.decl wasm_target_violation(plugin_id: symbol, target: symbol)
+.output wasm_target_violation
+wasm_target_violation(Plugin, Target) :-
+    plugin(Plugin, "WASM", _, _),
+    plugin_wasm_target(Plugin, Target),
+    Target != "wasm32-unknown-unknown".
+wasm_target_violation(Plugin, "missing_target") :-
+    plugin(Plugin, "WASM", _, _),
+    !has_wasm_target(Plugin).
+
+.decl wasm_fuel_violation(plugin_id: symbol, fuel: number)
+.output wasm_fuel_violation
+wasm_fuel_violation(Plugin, Fuel) :-
+    plugin(Plugin, "WASM", _, _),
+    plugin_wasm_fuel(Plugin, Fuel),
+    Fuel <= 0.
+wasm_fuel_violation(Plugin, Fuel) :-
+    plugin(Plugin, "WASM", _, _),
+    plugin_wasm_fuel(Plugin, Fuel),
+    wasm_max_fuel(Cap),
+    Fuel > Cap.
+wasm_fuel_violation(Plugin, -1) :-
+    plugin(Plugin, "WASM", _, _),
+    !has_wasm_fuel(Plugin).
+
+.decl wasm_ambient_authority_violation(plugin_id: symbol, capability: symbol)
+.output wasm_ambient_authority_violation
+wasm_ambient_authority_violation(Plugin, Imp) :-
+    plugin(Plugin, "WASM", _, _),
+    plugin_import(Plugin, Imp),
+    wasi_ambient_import(Imp).
+wasm_ambient_authority_violation(Plugin, "outbound_network") :-
+    plugin(Plugin, "WASM", _, _),
+    plugin_outbound_network(Plugin).
+
+// Invariant 4: Closure gate against Plugin #201 (unless explicit ADR amendment + reference)
+.decl plugin_201_closure_violation(plugin_id: symbol, plugin_number: number, reason: symbol)
+.output plugin_201_closure_violation
+plugin_201_closure_violation(Plugin, Num, "exceeds_200_plugin_cap") :-
+    plugin(Plugin, _, _, Num),
+    max_plugin_count(Cap),
+    Num > Cap,
+    !has_adr_amendment(Plugin).
+plugin_201_closure_violation(Plugin, Num, "non_canonical_plugin_id") :-
+    plugin(Plugin, _, _, Num),
+    !canonical_plugin_id(Plugin),
+    !has_adr_amendment(Plugin).
+plugin_201_closure_violation(Plugin, Num, "invalid_plugin_number") :-
+    plugin(Plugin, _, _, Num),
+    Num <= 0,
+    !has_adr_amendment(Plugin).
+
+.decl duplicate_plugin_slot_violation(plugin_a: symbol, plugin_b: symbol, plugin_number: number)
+.output duplicate_plugin_slot_violation
+duplicate_plugin_slot_violation(PluginA, PluginB, Num) :-
+    plugin(PluginA, _, _, Num),
+    plugin(PluginB, _, _, Num),
+    Num > 0,
+    PluginA != PluginB.
+
+// Unified ADR-0020 custody violation projection
+.decl modulo_custody_violation(invariant_id: symbol, plugin_id: symbol, detail: symbol)
+.output modulo_custody_violation
+modulo_custody_violation("INV-1:DIRECT_DB_FS_BYPASS", Plugin, Imp) :-
+    direct_db_fs_bypass_violation(Plugin, Imp).
+modulo_custody_violation("INV-1:CROSS_ENCLAVE_ACCESS", Plugin, Enclave) :-
+    cross_enclave_access_violation(Plugin, Enclave).
+modulo_custody_violation("INV-2:STATELESS_PROJECTOR_WRITE", Plugin, Perm) :-
+    stateless_projector_write_violation(Plugin, Perm).
+modulo_custody_violation("INV-3:WASM_TARGET", Plugin, Target) :-
+    wasm_target_violation(Plugin, Target).
+modulo_custody_violation("INV-3:WASM_FUEL", Plugin, "unbounded_or_missing_fuel") :-
+    wasm_fuel_violation(Plugin, _).
+modulo_custody_violation("INV-3:WASM_AMBIENT_AUTHORITY", Plugin, Cap) :-
+    wasm_ambient_authority_violation(Plugin, Cap).
+modulo_custody_violation("INV-4:PLUGIN_201_CLOSURE", Plugin, Reason) :-
+    plugin_201_closure_violation(Plugin, _, Reason).
+modulo_custody_violation("INV-4:DUPLICATE_SLOT", PluginA, PluginB) :-
+    duplicate_plugin_slot_violation(PluginA, PluginB, _).

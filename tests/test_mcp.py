@@ -42,6 +42,12 @@ ALL = {
     "solve_logos_envelope",
     "prove_alpha_spec_safety",
     "lower_mev_sizing_u256",
+    "check_hw_security",
+    "solve_hw_switching_envelope",
+    "verify_pcb_power_tree",
+    "diff_policy_reachability",
+    "plan_modulo_cycle",
+    "check_modulo_custody",
 }
 TOKEN, WEAK = "a" * 40, "b" * 40
 
@@ -172,6 +178,70 @@ def test_every_tool_answers(ask):
             "min_wad": "100000000000000000",
             "max_wad": "50000000000000000000",
         },
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "check_hw_security",
+        facts={
+            "signal_clock": [["s1", "clk_a"], ["s2", "clk_b"]],
+            "signal_width": [["s1", 16]],
+            "signal_flow": [["s1", "s2"]],
+            "cdc_sync_edge": [["s1", "s2", "gray"]],
+        },
+        run_souffle=False,
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "solve_hw_switching_envelope",
+        rtl_spec={
+            "design_id": "mcp-smoke-rtl",
+            "vdd_nominal_v": 1.8,
+            "target_freq_mhz": 250.0,
+            "burst_duration_cycles": 64,
+            "blocks": [{"id": "aes_core", "capacitance_pf": 120.0, "active_toggle_alpha": 0.45}],
+        },
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "verify_pcb_power_tree",
+        power_tree={
+            "rails": [
+                {"id": "VIN_5V", "voltage_v": 5.0},
+                {"id": "VDD_3V3", "voltage_v": 3.3, "parent": "VIN_5V"},
+            ],
+            "io_crossings": [{"net": "LED_EN", "src_rail": "VDD_3V3", "dst_rail": "VDD_3V3"}],
+        },
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "diff_policy_reachability",
+        current_policy={
+            "physical_ram_mib": 16384,
+            "cgroup_slices": {"oikos-core.slice": {"memory_max_mib": 1536}},
+            "sandboxes": [{"id": "cell1", "custody_tier": "engagement_airgap", "network": "none"}],
+        },
+        proposed_policy={
+            "physical_ram_mib": 16384,
+            "cgroup_slices": {"oikos-core.slice": {"memory_max_mib": 1536}},
+            "sandboxes": [{"id": "cell1", "custody_tier": "engagement_airgap", "network": "none"}],
+        },
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "plan_modulo_cycle",
+        cycle_spec={
+            "cycle_id": "2026-W52-smoke",
+            "days": 5,
+            "max_work_hours_per_day": 8.0,
+            "min_sleep_recovery_hours_per_day": 7.5,
+            "tasks": [{"id": "t1", "duration_hours": 4.0, "epic_id": "E1", "requires_deep_work": True}],
+        },
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "check_modulo_custody",
+        plugins=[{
+            "plugin_number": 1,
+            "id": "notes.markdown_editor",
+            "runtime": {"plugin_type": "INTERNAL"},
+            "custody": {"role": "core_vault_entity"},
+            "imports": ["@modulo/core"],
+        }],
+        run_souffle=False,
     )["status"] == "VERIFIED_BOUNDED"
 
 

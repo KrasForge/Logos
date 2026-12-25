@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import assurance, drift, mev
+from .. import assurance, drift, hw, life, mev, modulo_custody, ops
 from ..catalog import Catalog, check_document
 from ..contracts import DATALOG, MODEL, OPT, STEGANOS, LogosError, canonical, digest
 from ..counterexample import export
@@ -273,6 +273,67 @@ def lower_mev_sizing_u256_tool(service: Service, given: dict[str, Any]) -> dict[
     return mev_sizing.lower_mev_sizing_u256(given["sizing_spec"], timeout_ms=timeout_ms)
 
 
+def check_hw_security_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return hw.evaluate_hw_security(
+        given["facts"],
+        name=given.get("name", "hw_security_audit"),
+        min_trojan_fanin=given.get("min_trojan_fanin"),
+        min_trojan_rare_bits=given.get("min_trojan_rare_bits"),
+        run_souffle=given.get("run_souffle", True),
+        require_souffle=given.get("require_souffle", False),
+        fail_on_violation=given.get("fail_on_violation", True),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def solve_hw_switching_envelope_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    cap_ms = int(service.limits(given.get("seconds")).seconds * 1000)
+    timeout_ms = min(int(given.get("timeout_ms", 5000)), cap_ms)
+    return hw.solve_switching_envelope(given["rtl_spec"], timeout_ms=timeout_ms)
+
+
+def verify_pcb_power_tree_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return hw.verify_power_tree(
+        given["power_tree"],
+        name=given.get("name", "pcb_power_tree"),
+        use_clingo=given.get("use_clingo", True),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def diff_policy_reachability_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    cap_ms = int(service.limits(given.get("seconds")).seconds * 1000)
+    timeout_ms = min(int(given.get("timeout_ms", 5000)), cap_ms)
+    return ops.policy_reachability_diff(
+        given["current_policy"],
+        given["proposed_policy"],
+        name=given.get("name", "oikos_policy_reachability_diff"),
+        timeout_ms=timeout_ms,
+    )
+
+
+def plan_modulo_cycle_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return life.plan_cycle(
+        given["cycle_spec"],
+        name=given.get("name"),
+        use_clingo=given.get("use_clingo", True),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def check_modulo_custody_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return modulo_custody.check_modulo_custody(
+        given["plugins"],
+        name=given.get("name", "modulo_200_custody_audit"),
+        adr_amendments=given.get("adr_amendments"),
+        max_wasm_fuel=given.get("max_wasm_fuel", modulo_custody.DEFAULT_MAX_WASM_FUEL),
+        run_souffle=given.get("run_souffle", True),
+        require_souffle=given.get("require_souffle", False),
+        fail_on_violation=given.get("fail_on_violation", True),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
 TOOLS = {tool.name: tool for tool in (
     Tool("run_model_check", PROVE,
          "Check a state machine: every reachable state is explored, and a violated property comes with a shortest run that violates it. "
@@ -379,6 +440,52 @@ TOOLS = {tool.name: tool for tool in (
                   "timeout_ms": {"type": "integer", "minimum": 50, "maximum": 60_000},
                   "seconds": SECONDS},
                  ("sizing_spec",)), lower_mev_sizing_u256_tool),
+    Tool("check_hw_security", CHECK,
+         "Evaluate stratified Soufflé 2.5 pack-hw-security-v1.dl over hw_rtl facts with live Soufflé parity, detecting unsynchronized CDC & "
+         "async-reset glitches (SAB-HW-02), secret key-to-debug/JTAG/UART/MMIO taint, rare-trigger trojan cones, and missing lock bits (SAB-HW-04).",
+         _object({"facts": {"type": "object"}, "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "min_trojan_fanin": {"type": "integer", "minimum": 1},
+                  "min_trojan_rare_bits": {"type": "integer", "minimum": 1},
+                  "run_souffle": {"type": "boolean"}, "require_souffle": {"type": "boolean"},
+                  "fail_on_violation": {"type": "boolean"}, "seconds": SECONDS},
+                 ("facts",)), check_hw_security_tool),
+    Tool("solve_hw_switching_envelope", PROVE,
+         "Compute Z3-verified worst-case RTL switching & burst envelope emitting canonical logos.envelope-v1 (max_burst_toggle_alpha, "
+         "burst_duration_cycles, vdd_nominal_v, target_freq_mhz, peak_current_ma, envelope_digest) ready to seed chora-physics.template.json.",
+         _object({"rtl_spec": {"type": "object"},
+                  "timeout_ms": {"type": "integer", "minimum": 50, "maximum": 60_000},
+                  "seconds": SECONDS},
+                 ("rtl_spec",)), solve_hw_switching_envelope_tool),
+    Tool("verify_pcb_power_tree", CHECK,
+         "Verify PCB power-tree rail sequencing and inter-rail IO voltage compatibility (V_IH/V_IL/V_DD/overvoltage) via Clingo ASP "
+         "with exact deterministic fallback, catching invalid sequences, dependency cycles, and unshifted 3.3V->1.8V crossings.",
+         _object({"power_tree": {"type": "object"}, "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "use_clingo": {"type": "boolean"}, "seconds": SECONDS},
+                 ("power_tree",)), verify_pcb_power_tree_tool),
+    Tool("diff_policy_reachability", PROVE,
+         "Compute Z3/Datalog reachability diff between current and proposed Oikos host/sandbox policies, proving net_none LAN/WAN isolation, "
+         "engagement_airgap/pdk_nda_airgap/personal_vault mount non-interference, and cgroup slice memory <= physical RAM.",
+         _object({"current_policy": {"type": "object"}, "proposed_policy": {"type": "object"},
+                  "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "timeout_ms": {"type": "integer", "minimum": 50, "maximum": 60_000},
+                  "seconds": SECONDS},
+                 ("current_policy", "proposed_policy")), diff_policy_reachability_tool),
+    Tool("plan_modulo_cycle", CHECK,
+         "Solve /plan-cycle constraint schedules via Clingo ASP (with exact deterministic fallback), enforcing hard calendar commitments, "
+         "project DAGs, circadian deep-work windows, sleep floors, and max_concurrent_epics <= 2; extracts minimal unsatisfiable core on UNSAT (SAB-LIFE-05).",
+         _object({"cycle_spec": {"type": "object"}, "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "use_clingo": {"type": "boolean"}, "seconds": SECONDS},
+                 ("cycle_spec",)), plan_modulo_cycle_tool),
+    Tool("check_modulo_custody", CHECK,
+         "Evaluate stratified Soufflé 2.5 pack-modulo-custody-v1.dl across Modulo plugin manifests enforcing all 4 ADR-0020 custody invariants: "
+         "no direct pg/neo4j-driver/std::fs bypass (SAB-LIFE-03), stateless_projector zero SQL writes, WASM zero-ambient-authority, and Plugin #201 closure gate.",
+         _object({"plugins": {"type": "array", "maxItems": 500, "items": {"type": "object"}},
+                  "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "adr_amendments": {"type": "object", "additionalProperties": {"type": "string", "minLength": 1}},
+                  "max_wasm_fuel": {"type": "integer", "minimum": 1},
+                  "run_souffle": {"type": "boolean"}, "require_souffle": {"type": "boolean"},
+                  "fail_on_violation": {"type": "boolean"}, "seconds": SECONDS},
+                 ("plugins",)), check_modulo_custody_tool),
 )}
 
 
