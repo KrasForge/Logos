@@ -25,19 +25,87 @@ _DEPTH = re.compile(r"^The depth of the complete state graph search is (\d+)", r
 _ACTION = re.compile(r"^<(\w+) line \d+, col \d+ to line \d+, col \d+ of module (\w+)(?: \([^)]*\))?>: (\d+):(\d+)", re.M)
 
 
+_CFG_KEYWORDS = frozenset({
+    "INIT", "NEXT", "SPECIFICATION", "INVARIANT", "INVARIANTS", "PROPERTY", "PROPERTIES",
+    "CONSTANT", "CONSTANTS", "CONSTRAINT", "CONSTRAINTS", "ACTION_CONSTRAINT", "ACTION_CONSTRAINTS",
+    "SYMMETRY", "VIEW", "CHECK_DEADLOCK", "ALIAS", "POSTCONDITION",
+})
+_CFG_TOKEN = re.compile(r'<<|>>|<-|\|->|:>|@@|\.\.|"(?:\\.|[^"\\])*"|[{}()\[\],=]|[^\s{}()\[\],=<>]+')
+
+
+def _strip_cfg_comments(cfg: str) -> str:
+    text = re.sub(r"\(\*.*?\*\)", "", cfg, flags=re.S)
+    return re.sub(r"\\\*[^\n]*", "", text)
+
+
+def _cfg_sections(cfg: str) -> dict[str, list[str]]:
+    """Split a TLC .cfg into top-level keyword sections, respecting nested delimiters."""
+    sections: dict[str, list[str]] = {
+        "INVARIANT": [], "PROPERTY": [], "CONSTANT": [], "SYMMETRY": [],
+    }
+    aliases = {"INVARIANTS": "INVARIANT", "PROPERTIES": "PROPERTY", "CONSTANTS": "CONSTANT"}
+    current: str | None = None
+    depth = 0
+    for token in _CFG_TOKEN.findall(_strip_cfg_comments(cfg)):
+        if depth == 0 and token in _CFG_KEYWORDS:
+            current = aliases.get(token, token)
+            continue
+        if token in ("{", "(", "[", "<<"):
+            depth += 1
+        elif token in ("}", ")", "]", ">>") and depth > 0:
+            depth -= 1
+        if current in sections:
+            sections[current].append(token)
+    return sections
+
+
+def _parse_constants(tokens: list[str]) -> dict[str, Any]:
+    """Parse TLC CONSTANT/CONSTANTS entries into name -> parsed value (or raw override/model value)."""
+    constants: dict[str, Any] = {}
+    depth, i, n = 0, 0, len(tokens)
+    while i < n:
+        name = tokens[i]
+        if i + 1 < n and tokens[i + 1] in ("=", "<-"):
+            op = tokens[i + 1]
+            j = i + 2
+            val_tokens: list[str] = []
+            depth = 0
+            while j < n:
+                tok = tokens[j]
+                if depth == 0 and val_tokens and j + 1 < n and tokens[j + 1] in ("=", "<-") and re.fullmatch(r"[A-Za-z_]\w*", tok):
+                    break
+                if tok in ("{", "(", "[", "<<"):
+                    depth += 1
+                elif tok in ("}", ")", "]", ">>") and depth > 0:
+                    depth -= 1
+                val_tokens.append(tok)
+                j += 1
+            raw = " ".join(val_tokens).strip()
+            if op == "=":
+                try:
+                    constants[name] = tlavalue.parse(raw)
+                except LogosError:
+                    constants[name] = raw
+            else:
+                constants[name] = raw
+            i = j
+        else:
+            if re.fullmatch(r"[A-Za-z_]\w*", name):
+                constants[name] = name
+            i += 1
+    return constants
+
+
+def cfg_bounds(cfg: str) -> dict[str, Any]:
+    """Parsed model constants and SYMMETRY sets from a TLC .cfg."""
+    sections = _cfg_sections(cfg)
+    return {"constants": _parse_constants(sections["CONSTANT"]), "symmetry": sections["SYMMETRY"]}
+
+
 def configuration(cfg: str) -> tuple[list[str], list[str]]:
     """The invariants and the temporal properties a configuration asks for."""
-    text = re.sub(r"\\\*.*|\(\*.*?\*\)", "", cfg, flags=re.S if "(*" in cfg and "\\*" not in cfg else 0)
-    found: dict[str, list[str]] = {"INVARIANT": [], "PROPERTY": []}
-    current = None
-    for word in text.split():
-        if word in ("INVARIANT", "INVARIANTS", "PROPERTY", "PROPERTIES"):
-            current = "INVARIANT" if word.startswith("INV") else "PROPERTY"
-        elif word.isupper() and word in ("INIT", "NEXT", "SPECIFICATION", "CONSTANT", "CONSTANTS", "CONSTRAINT", "SYMMETRY", "VIEW", "CHECK_DEADLOCK", "ALIAS"):
-            current = None
-        elif current:
-            found[current].append(word)
-    return found["INVARIANT"], found["PROPERTY"]
+    sections = _cfg_sections(cfg)
+    return sections["INVARIANT"], sections["PROPERTY"]
 
 
 def _sources(spec: Path, cfg: Path) -> dict[str, Path]:
@@ -71,7 +139,9 @@ def run_tlc(spec: Path, cfg: Path | None = None, *, limits: Limits = Limits()) -
 
 
 def _tlc(spec: Path, cfg: Path, files: dict[str, Path], limits: Limits) -> Outcome:
-    invariants, properties = configuration(cfg.read_text(encoding="utf-8"))
+    cfg_text = cfg.read_text(encoding="utf-8")
+    invariants, properties = configuration(cfg_text)
+    model_bounds = {"instance": cfg.name, **cfg_bounds(cfg_text)}
     with tempfile.TemporaryDirectory(prefix="logos-tlc-") as directory:
         work = Path(directory)
         for name, path in files.items():
@@ -94,7 +164,7 @@ def _tlc(spec: Path, cfg: Path, files: dict[str, Path], limits: Limits) -> Outco
         steps, loop = _steps(text)
         run = trace(spec.stem, name, kind, steps, source="tlc", minimal=kind != "liveness", loop_to=loop)
         return Outcome(REFUTED, claims=[claim(name, REFUTED)], counterexample=run, statistics=statistics,
-                       bounds={"depth": len(steps) - 1, "exhaustive": False},
+                       bounds={"depth": len(steps) - 1, "exhaustive": False, **model_bounds},
                        error=(VACUOUS, "the specification deadlocks") if kind == "deadlock" else None)
     if count and distinct == 0:
         return Outcome(UNKNOWN, error=(VACUOUS, "Init has no state, so every property would hold"), statistics=statistics)
@@ -106,7 +176,7 @@ def _tlc(spec: Path, cfg: Path, files: dict[str, Path], limits: Limits) -> Outco
         what = f"these actions never happen: {', '.join(never)}" if never else "no step is ever taken"
         return Outcome(UNKNOWN, error=(VACUOUS, what), statistics=statistics)
     return Outcome(BOUNDED, claims=[claim(name, BOUNDED) for name in wanted], statistics=statistics,
-                   bounds={"depth": int(depth[1]), "states": distinct, "exhaustive": True, "instance": cfg.name})
+                   bounds={"depth": int(depth[1]), "states": distinct, "exhaustive": True, **model_bounds})
 
 
 def _steps(text: str) -> tuple[list[tuple[str | None, dict[str, Any]]], int | None]:
@@ -139,7 +209,9 @@ def run_apalache(spec: Path, cfg: Path | None = None, *, length: int = 10, limit
 
 
 def _apalache(spec: Path, cfg: Path, files: dict[str, Path], length: int, limits: Limits) -> Outcome:
-    invariants, properties = configuration(cfg.read_text(encoding="utf-8"))
+    cfg_text = cfg.read_text(encoding="utf-8")
+    invariants, properties = configuration(cfg_text)
+    model_bounds = {"instance": cfg.name, **cfg_bounds(cfg_text)}
     with tempfile.TemporaryDirectory(prefix="logos-apalache-") as directory:
         work = Path(directory)
         for name, path in files.items():
@@ -158,20 +230,20 @@ def _apalache(spec: Path, cfg: Path, files: dict[str, Path], length: int, limits
         states = [_itf(s) for s in itf["states"]] if itf else [{}]
         run = trace(spec.stem, "deadlock_free", "deadlock", [(None if n == 0 else "?", s) for n, s in enumerate(states)], source="apalache")
         return Outcome(REFUTED, claims=[claim("deadlock_free", REFUTED)], counterexample=run, statistics=statistics,
-                       error=(VACUOUS, "the specification deadlocks"), bounds={"depth": reached, "exhaustive": False})
+                       error=(VACUOUS, "the specification deadlocks"), bounds={"depth": reached, "exhaustive": False, **model_bounds})
     if "The outcome is: Error" in text and itf:
         states = [_itf(s) for s in itf["states"]]
         which = re.search(r"state invariant (\d+) violated", text)
         name = invariants[int(which[1])] if which and int(which[1]) < len(invariants) and len(invariants) > 1 else ",".join(invariants)
         run = trace(spec.stem, name, "invariant", [(None if n == 0 else "?", s) for n, s in enumerate(states)], source="apalache", minimal=True)
         return Outcome(REFUTED, claims=[claim(name, REFUTED)], counterexample=run, statistics=statistics,
-                       bounds={"depth": len(states) - 1, "exhaustive": False})
+                       bounds={"depth": len(states) - 1, "exhaustive": False, **model_bounds})
     if done.returncode != 0 or "The outcome is: NoError" not in text:
         return Outcome(UNKNOWN, error=("SOLVER_ERROR", (text + done.stderr)[-2000:]), statistics=statistics)
     if reached < 1:
         return Outcome(UNKNOWN, error=(VACUOUS, "no step was checked"), statistics=statistics)
     return Outcome(BOUNDED, claims=[claim(name, BOUNDED) for name in invariants], statistics=statistics,
-                   bounds={"depth": length, "exhaustive": False, "instance": cfg.name, **({"not_checked": properties} if properties else {})})
+                   bounds={"depth": length, "exhaustive": False, **model_bounds, **({"not_checked": properties} if properties else {})})
 
 
 def _itf(state: dict[str, Any]) -> dict[str, Any]:

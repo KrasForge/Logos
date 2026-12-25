@@ -29,14 +29,40 @@ def test_values():
 
 
 def test_configuration():
-    assert tla.configuration("CONSTANTS\n  A = 1\nINVARIANTS\n  P\n  Q \\* why\nPROPERTY R\nCHECK_DEADLOCK FALSE") == (["P", "Q"], ["R"])
+    cfg = "CONSTANTS\n  A = 1\n  Nodes = {\"n1\", \"n2\"}\n  Flag = TRUE\n  Op <- Impl\nSYMMETRY Perms\nINVARIANTS\n  P\n  Q \\* why\n(* block\ncomment *)\nPROPERTY R\nCHECK_DEADLOCK FALSE"
+    assert tla.configuration(cfg) == (["P", "Q"], ["R"])
+    assert tla.cfg_bounds(cfg) == {
+        "constants": {"A": 1, "Nodes": {"set": ["n1", "n2"]}, "Flag": True, "Op": "Impl"},
+        "symmetry": ["Perms"],
+    }
 
 
 def test_both_checkers_say_how_far_they_looked(spec):
     path = spec(COUNT)
     full, partial = tla.run_tlc(path), tla.run_apalache(path, length=5)
-    assert (full["status"], full["bounds"]) == ("VERIFIED_BOUNDED", {"depth": 4, "states": 4, "exhaustive": True, "instance": "S.cfg"})
+    assert (full["status"], full["bounds"]) == (
+        "VERIFIED_BOUNDED",
+        {"depth": 4, "states": 4, "exhaustive": True, "instance": "S.cfg", "constants": {}, "symmetry": []},
+    )
     assert (partial["status"], partial["bounds"]["depth"], partial["bounds"]["exhaustive"]) == ("VERIFIED_BOUNDED", 5, False)
+    assert partial["bounds"]["constants"] == {} and partial["bounds"]["symmetry"] == []
+
+
+def test_tlc_records_parsed_constants_and_symmetry_sets(tmp_path):
+    (tmp_path / "Sym.tla").write_text(
+        "---- MODULE Sym ----\nEXTENDS TLC, FiniteSets, Integers\nCONSTANTS Nodes, Limit\n"
+        "VARIABLES x, step\nSym == Permutations(Nodes)\n"
+        "Init == x \\in Nodes /\\ step = 0\n"
+        "Next == x' \\in Nodes /\\ step' = (step + 1) % Limit\n"
+        "Valid == x \\in Nodes /\\ Cardinality(Nodes) <= Limit /\\ step < Limit\n====\n"
+    )
+    (tmp_path / "Sym.cfg").write_text(
+        "CONSTANTS\n  Nodes = {n1, n2}\n  Limit = 2\nSYMMETRY Sym\nINIT Init\nNEXT Next\nINVARIANT Valid\n"
+    )
+    found = tla.run_tlc(tmp_path / "Sym.tla")
+    assert found["status"] == "VERIFIED_BOUNDED", found
+    assert found["bounds"]["constants"] == {"Nodes": {"set": ["n1", "n2"]}, "Limit": 2}
+    assert found["bounds"]["symmetry"] == ["Sym"]
 
 
 def test_both_checkers_find_the_same_run(spec):
