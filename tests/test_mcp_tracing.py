@@ -16,7 +16,7 @@ from mcp.shared.exceptions import McpError
 from logos.catalog import Catalog
 from logos.mcp import server
 from logos.mcp.access import CHECK, LOCAL, PROVE, Tokens
-from logos.mcp.tools import Service
+from logos.mcp.tools import TOOLS, Service
 from logos.mcp.tracing import (
     CUSTODY_CLASS_ENV,
     OTLP_ENDPOINT_ENV,
@@ -241,7 +241,7 @@ def test_http_traceparent_chaining_and_outcomes(service, token_file):
                 },
             )
             assert resp_list.status_code == 200
-            assert len(resp_list.json()["result"]["tools"]) == 8
+            assert len(resp_list.json()["result"]["tools"]) == len(TOOLS)
 
     asyncio.run(go())
 
@@ -282,7 +282,7 @@ def test_http_traceparent_chaining_and_outcomes(service, token_file):
     # Verify explicit tools/list span (and no spurious tools/list spans during tools/call)
     assert s_list.name == "tools/list"
     assert (s_list.trace_id, s_list.parent_span_id) == (PARENT_TRACE_ID, PARENT_SPAN_ID)
-    assert (s_list.outcome, s_list.status, s_list.attributes["logos.tools.count"]) == (OUTCOME_OK, "OK", 8)
+    assert (s_list.outcome, s_list.status, s_list.attributes["logos.tools.count"]) == (OUTCOME_OK, "OK", len(TOOLS))
 
 
 def test_stdio_traceparent_chaining_writes_local_trace_file(tmp_path):
@@ -310,7 +310,7 @@ def test_stdio_traceparent_chaining_writes_local_trace_file(tmp_path):
     assert (span["trace_id"], span["parent_span_id"], span["tracestate"]) == (PARENT_TRACE_ID, PARENT_SPAN_ID, "stdio=1")
     assert span["attributes"]["mcp.tool.outcome"] == OUTCOME_OK
     assert lines[1]["attributes"]["mcp.tool.outcome"] == OUTCOME_OK
-    assert lines[1]["attributes"]["logos.tools.count"] == 8
+    assert lines[1]["attributes"]["logos.tools.count"] == len(TOOLS)
     assert stat.S_IMODE(trace_file.stat().st_mode) == 0o600
 
 
