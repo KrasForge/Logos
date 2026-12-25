@@ -24,10 +24,8 @@ spec:
     - ports:
       - port: '8443'
         protocol: TCP
-  # Without TLS: Modulo's daily brief, which has no client certificate support yet, and metrics.
+  # Without TLS: Prometheus metrics scrape (Alloy) and tailnet proxy. Modulo uses mTLS on :8443 (OIKOS-204).
   - fromEndpoints:
-    - matchLabels:
-        k8s:io.kubernetes.pod.namespace: modulo
     - matchLabels:
         k8s:io.kubernetes.pod.namespace: observability
     toPorts:

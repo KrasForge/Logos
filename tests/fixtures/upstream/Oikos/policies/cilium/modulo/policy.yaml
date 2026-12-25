@@ -102,9 +102,7 @@ spec:
         k8s:io.kubernetes.pod.namespace: noesis
     toPorts:
     - ports:
-      - port: '8000'
-        protocol: TCP
-      # MCP
+      # API and MCP over mutual TLS (OIKOS-204 closed plain-HTTP :8000)
       - port: '8443'
         protocol: TCP
   - toEndpoints:

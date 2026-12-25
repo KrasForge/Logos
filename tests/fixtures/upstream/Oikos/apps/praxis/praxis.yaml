@@ -136,6 +136,7 @@ spec:
     metadata:
       labels: *id001
     spec:
+      priorityClassName: system-cluster-critical
       securityContext:
         runAsNonRoot: true
         runAsUser: 10002
