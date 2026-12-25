@@ -1,0 +1,96 @@
+// ============================================================================
+// arch_chora.dl — Stratified Souffle 2.5 Pure-Core Header & FP Flag Firewall
+// ADR-0017 / CHORA-230 (CHORA-INV-02):
+//   1. No translation unit under src/core/ may include forbidden I/O,
+//      filesystem, wall-clock, network, POSIX, or threading headers:
+//        <fstream>, <filesystem>, <iostream>, <chrono>, <sys/socket.h>,
+//        <pthread.h>, <unistd.h>, <cstdio>, <netinet/in.h>, <arpa/inet.h>,
+//        <thread>, <mutex>
+//   2. No transitive local include from src/core/ may pull in a forbidden
+//      header or cross the pure-core boundary into src/shell/.
+//   3. No forbidden non-deterministic FP compiler flag (-ffast-math, -Ofast,
+//      -funsafe-math-optimizations, -ffp-contract=fast, -ffp-contract=on)
+//      may apply to libchora_core.a / global build configuration.
+// ============================================================================
+
+// --- EDB relations ---
+.decl core_unit(file: symbol)
+.input core_unit
+
+.decl shell_unit(file: symbol)
+.input shell_unit
+
+.decl unit_include(file: symbol, line: number, header: symbol)
+.input unit_include
+
+.decl local_include_edge(src_file: symbol, line: number, dst_file: symbol)
+.input local_include_edge
+
+.decl forbidden_header(header: symbol, category: symbol)
+.input forbidden_header
+
+.decl core_compile_flag(file: symbol, line: number, flag: symbol)
+.input core_compile_flag
+
+.decl forbidden_flag(flag: symbol, reason: symbol)
+.input forbidden_flag
+
+// --- Stratum 0: Direct & transitive local include reachability from core ---
+.decl core_includes_local(src_file: symbol, line: number, dst_file: symbol)
+core_includes_local(Src, Line, Dst) :-
+    core_unit(Src),
+    local_include_edge(Src, Line, Dst).
+core_includes_local(Src, Line, Dst) :-
+    core_includes_local(Src, Line, Mid),
+    local_include_edge(Mid, _, Dst).
+
+// --- Stratum 0: Violation relations ---
+.decl forbidden_header_violation(file: symbol, line: number, header: symbol, category: symbol)
+.output forbidden_header_violation
+forbidden_header_violation(File, Line, Header, Category) :-
+    core_unit(File),
+    unit_include(File, Line, Header),
+    forbidden_header(Header, Category).
+
+.decl transitive_header_violation(file: symbol, line: number, via_file: symbol, header: symbol)
+.output transitive_header_violation
+transitive_header_violation(Src, Line, Via, Header) :-
+    core_includes_local(Src, Line, Via),
+    unit_include(Via, _, Header),
+    forbidden_header(Header, _).
+
+.decl core_shell_boundary_violation(file: symbol, line: number, target_file: symbol)
+.output core_shell_boundary_violation
+core_shell_boundary_violation(Src, Line, Dst) :-
+    core_includes_local(Src, Line, Dst),
+    shell_unit(Dst).
+
+.decl forbidden_flag_violation(file: symbol, line: number, flag: symbol, reason: symbol)
+.output forbidden_flag_violation
+forbidden_flag_violation(File, Line, Flag, Reason) :-
+    core_compile_flag(File, Line, Flag),
+    forbidden_flag(Flag, Reason).
+
+// --- Stratum 1: Stratified clean-unit projection ---
+.decl violating_core_unit(file: symbol)
+violating_core_unit(File) :- forbidden_header_violation(File, _, _, _).
+violating_core_unit(File) :- transitive_header_violation(File, _, _, _).
+violating_core_unit(File) :- core_shell_boundary_violation(File, _, _).
+
+.decl clean_core_unit(file: symbol)
+.output clean_core_unit
+clean_core_unit(File) :-
+    core_unit(File),
+    !violating_core_unit(File).
+
+// --- Unified ADR-0017 CHORA-230 violation projection ---
+.decl arch_chora_violation(kind: symbol, file: symbol, line: number, detail: symbol)
+.output arch_chora_violation
+arch_chora_violation("FORBIDDEN_HEADER", File, Line, Header) :-
+    forbidden_header_violation(File, Line, Header, _).
+arch_chora_violation("TRANSITIVE_FORBIDDEN_HEADER", File, Line, Header) :-
+    transitive_header_violation(File, Line, _, Header).
+arch_chora_violation("CORE_SHELL_BOUNDARY", File, Line, Target) :-
+    core_shell_boundary_violation(File, Line, Target).
+arch_chora_violation("FORBIDDEN_FLAG", File, Line, Flag) :-
+    forbidden_flag_violation(File, Line, Flag, _).

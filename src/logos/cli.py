@@ -10,8 +10,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import __version__, catalog, drift, toolchain
-from .contracts import BINDING, DATALOG, OPT, RECEIPT, STEGANOS, LogosError, load, validate
+from . import __version__, catalog, chora_bridge, drift, toolchain
+from .contracts import BINDING, DATALOG, MODEL, OPT, RECEIPT, STEGANOS, LogosError, load, validate
 from .counterexample import export
 from .receipt import EXIT, EXIT_STALE, PASSING, REFUTED, UNKNOWN
 from .runners.process import Limits
@@ -114,6 +114,35 @@ def trace(options: argparse.Namespace) -> int:
     return 0
 
 
+def emit(options: argparse.Namespace) -> int:
+    model = load(options.file, MODEL)
+    if options.target == "chora":
+        emitted = chora_bridge.emit_chora_model_v1(
+            model,
+            mode=options.mode,
+            master_seed=options.seed,
+            trajectories=options.trajectories,
+        )
+        text = json.dumps(emitted, indent=2) + "\n"
+    elif options.target == "rust":
+        rust_bundle = chora_bridge.emit_rust_guards(model)
+        text = json.dumps(rust_bundle, indent=2) + "\n" if options.json else str(rust_bundle["rust_code"])
+    else:
+        chora_doc = chora_bridge.emit_chora_model_v1(
+            model,
+            mode=options.mode,
+            master_seed=options.seed,
+            trajectories=options.trajectories,
+        )
+        rust_bundle = chora_bridge.emit_rust_guards(model)
+        text = json.dumps({"chora_model": chora_doc, "rust_guards": rust_bundle}, indent=2) + "\n"
+    if options.output:
+        options.output.write_text(text, encoding="utf-8")
+    else:
+        print(text.rstrip("\n"))
+    return 0
+
+
 def serve(options: argparse.Namespace) -> int:
     from .mcp import server  # needs the extra "server"
 
@@ -171,6 +200,13 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("file", type=Path, help="a counterexample, or a receipt with one")
     c.add_argument("--to", choices=sorted(export.FORMATS), default="text")
     c.add_argument("--shrink", action="store_true", help="remove redundant cycles from the trace before exporting")
+    c.add_argument("--output", type=Path)
+    c = add("emit", emit, "lower a logos.model-v1 into chora.model-v1 and/or Rust transition guards (Folded Glossa)")
+    c.add_argument("file", type=Path, help="a logos.model-v1 JSON file")
+    c.add_argument("--target", choices=["chora", "rust", "both"], default="chora")
+    c.add_argument("--mode", choices=["discrete_step", "boundary_hunt"], default="discrete_step")
+    c.add_argument("--seed", type=int, default=20261225)
+    c.add_argument("--trajectories", type=int, default=256)
     c.add_argument("--output", type=Path)
     c = add("toolchain", tools, "show or install the pinned solvers")
     c.add_argument("action", choices=["status", "install"], nargs="?", default="status")
