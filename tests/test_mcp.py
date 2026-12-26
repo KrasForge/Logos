@@ -60,6 +60,8 @@ ALL = {
     "run_hw_formal_lec",
     "emit_rdl",
     "run_bitemporal_kg_rules",
+    "verify_laplace_snapshot_store",
+    "export_laplace_schedule",
 }
 TOKEN, WEAK = "a" * 40, "b" * 40
 
@@ -372,6 +374,47 @@ def test_every_tool_answers(ask):
         main="M",
         modules={"M": "theorem smoke_ok : 2 + 2 = 4 := rfl"},
     )["status"] == "PROVEN_UNBOUNDED"
+    snap_c_smoke = (
+        '#include "ab_superblock.h"\n'
+        "int snapshot_store_init(snapshot_store_t* store, fat_block_device_t* dev, uint32_t base_sector, uint32_t slot_sectors) {\n"
+        "  uint32_t needed = SNAPSHOT_SB_SECTORS + 2 * slot_sectors;\n"
+        "  if ((uint64_t)base_sector + needed > dev->total_sectors) return SNAPSHOT_ERR_PARAM;\n"
+        "  return SNAPSHOT_OK;\n"
+        "}\n"
+        "static int read_superblock(snapshot_store_t* store, snapshot_superblock_t* out) { return ab_load(store->dev, store->base_sector, 0, 0); }\n"
+        "static int write_superblock(snapshot_store_t* store, const snapshot_superblock_t* sb) { return ab_commit(store->dev, store->base_sector, sb, sizeof(*sb)); }\n"
+        "int snapshot_store_clear(snapshot_store_t* store) { return ab_commit(store->dev, store->base_sector, 0, 0); }\n"
+        "int snapshot_store_begin(snapshot_store_t* store, uint64_t epoch, snapshot_writer_t* writer) { uint32_t inactive = sb.active_slot ^ 1u; return SNAPSHOT_OK; }\n"
+        "int snapshot_store_commit(snapshot_writer_t* writer) { dev_write(store, writer->slot_base, 1, sec); return write_superblock(store, &sb); }\n"
+        "int snapshot_store_load(snapshot_store_t* store, snapshot_reader_t* reader) {\n"
+        "  if (!superblock_valid(&sb)) return -5;\n"
+        "  if (sh.epoch != sb.epoch) return -5;\n"
+        "  if (sh.slot_crc != sb.slot_crc) return -6;\n"
+        "  return validate_slot(store, slot_base, &sh);\n"
+        "}\n"
+    )
+    assert ask(
+        "verify_laplace_snapshot_store",
+        snapshot_store_c=snap_c_smoke,
+        run_lean=False,
+        run_cbmc=False,
+    )["status"] == "PROVEN_UNBOUNDED"
+    smoke_witness = {
+        "contract": "logos.witness-v1",
+        "schema": "logos.witness-v1",
+        "witness_kind": "state_trace",
+        "model": "SuperblockRecovery",
+        "property": "CheckpointSurvives",
+        "steps": [
+            {"index": 0, "action": None, "state": {"epoch": 0, "durable": 0}},
+            {"index": 1, "action": "PowerCut", "state": {"epoch": 1, "durable": 1, "fault_kind": "power_cut_drop_unflushed"}},
+        ],
+        "digest": "sha256:" + "a" * 64,
+    }
+    assert ask(
+        "export_laplace_schedule",
+        witness=smoke_witness,
+    )["status"] == "VERIFIED_BOUNDED"
 
 
 @pytest.mark.tool("lean", "tlc")
