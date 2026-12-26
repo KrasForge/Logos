@@ -686,12 +686,14 @@ def check_arch_all_repos(
                         f"sovereign-ops-life.config.toml references non-canonical plugin ID {pid!r}",
                     )
 
-    # 3. Praxis stdlib-only kernel AST firewall
+    # 3. Praxis stdlib-only kernel AST firewall (excludes observability/eval extra which depends on duckdb/yaml)
     if praxis_dir is not None:
         praxis_src = praxis_dir / "src" / "praxis"
         if praxis_src.is_dir():
             for py_file in sorted(praxis_src.rglob("*.py")):
                 rel = str(py_file.relative_to(praxis_dir))
+                if rel.startswith("src/praxis/observability/"):
+                    continue
                 facts["praxis_kernel_unit"].append([rel])
                 try:
                     tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=rel)
@@ -707,13 +709,12 @@ def check_arch_all_repos(
                         top = node.module.split(".")[0]
                         facts["praxis_import"].append([rel, int(getattr(node, "lineno", 1)), top])
 
-    # 4. Chora pure C++ core header firewall
+    # 4. Chora pure C++ core header firewall (src/core/, matching CHORA-INV-02 check_pure_core_firewall.sh)
     if chora_dir is not None:
         include_re = re.compile(r'^\s*#\s*include\s*(<[^>]+>|"[^"]+")')
-        for root_sub in (chora_dir / "src" / "core", chora_dir / "include" / "chora" / "core"):
-            if not root_sub.is_dir():
-                continue
-            for cpp in sorted(root_sub.rglob("*")):
+        core_src = chora_dir / "src" / "core"
+        if core_src.is_dir():
+            for cpp in sorted(core_src.rglob("*")):
                 if cpp.suffix not in (".cpp", ".cc", ".h", ".hpp"):
                     continue
                 rel = str(cpp.relative_to(chora_dir))
