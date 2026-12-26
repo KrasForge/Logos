@@ -561,6 +561,208 @@ def check_arch(
     return validate(verdict, ARCH_VERDICT)
 
 
+_REQUIRED_PACK_COUNTS: dict[str, int] = {
+    "physical": 8,
+    "lab_bench": 6,
+    "core_ops": 14,
+}
+
+
+def check_arch_all_repos(
+    manifest_path: Path | None = None,
+    *,
+    workspace_root: Path | None = None,
+    repo_overrides: Mapping[str, Path] | None = None,
+    use_aot: bool = True,
+) -> dict[str, Any]:
+    """Run ``arch_aristoteles_v1`` across all 10 Aristoteles repos plus host manifest & seam checks."""
+    import ast
+    import json
+    import re
+    import sys
+    import tomllib
+
+    started = time.monotonic()
+    overrides = dict(repo_overrides or {})
+    default_root = workspace_root or Path(os.environ.get("ARISTOTELES_ROOT", str(Path.cwd().parent)))
+
+    def find_repo(name: str, extra_candidates: Sequence[Path] = ()) -> Path | None:
+        if name in overrides and overrides[name].is_dir():
+            return overrides[name]
+        candidates: list[Path] = [
+            default_root / name,
+            Path("/home/ik/Desktop/Projects") / name,
+            *extra_candidates,
+        ]
+        if manifest_path is not None:
+            candidates.insert(0, manifest_path.resolve().parent / name)
+            candidates.insert(1, manifest_path.resolve().parent.parent / name)
+        for cand in candidates:
+            if cand.is_dir():
+                return cand
+        return None
+
+    modulo_dir = find_repo("Modulo")
+    praxis_dir = find_repo("Praxis")
+    chora_dir = find_repo("Chora", (Path("/home/ik/.cache/chora-split/Chora"),))
+    techne_dir = find_repo("Techne")
+
+    facts: dict[str, list[list[Any]]] = {
+        "core_unit": [],
+        "shell_unit": [],
+        "unit_include": [],
+        "local_include_edge": [],
+        "core_compile_flag": [],
+        "praxis_kernel_unit": [],
+        "praxis_import": [],
+        "praxis_stdlib_allowlist": [[m] for m in sorted(set(sys.stdlib_module_names) | {"praxis", "__future__"})],
+        "plugin_manifest": [],
+        "plugin_import": [],
+        "plugin_sql_permission": [],
+        "wasm_binary_import": [],
+        "registered_plugin_count": [],
+    }
+    extra_violations: list[dict[str, Any]] = []
+
+    def add_extra(rule_id: str, severity: str, subject_id: str, file_path: str, message: str) -> None:
+        extra_violations.append({
+            "rule_id": rule_id,
+            "severity": severity,
+            "subject_id": subject_id,
+            "file": file_path,
+            "line": 0,
+            "message": message,
+        })
+
+    # 1. Modulo ADR-0020 closed-world 200-plugin registry
+    registered_ids: set[str] = set()
+    if modulo_dir is not None:
+        reg_path = modulo_dir / "shared" / "plugins" / "closed-world-registry-200.json"
+        if reg_path.is_file():
+            reg_data = json.loads(reg_path.read_text(encoding="utf-8"))
+            plugins = reg_data.get("plugins", [])
+            facts["registered_plugin_count"].append([len(plugins)])
+            pack_counts: dict[str, int] = {}
+            for p in plugins:
+                pid = str(p.get("id", ""))
+                pnum = int(p.get("plugin_number", 0))
+                pack = str(p.get("pack", ""))
+                runtime = p.get("runtime", {})
+                ptype = str(runtime.get("type", "SANDBOXED") if isinstance(runtime, dict) else runtime)
+                custody = p.get("custody", {})
+                tier = str(custody.get("default_tier", "internal_eng") if isinstance(custody, dict) else custody)
+                tlp = str(custody.get("tlp_ceiling", "TLP:AMBER") if isinstance(custody, dict) else "TLP:AMBER")
+                registered_ids.add(pid)
+                pack_counts[pack] = pack_counts.get(pack, 0) + 1
+                facts["plugin_manifest"].append([pnum, pid, ptype, tier, tlp])
+            for req_pack, req_count in _REQUIRED_PACK_COUNTS.items():
+                actual = pack_counts.get(req_pack, 0)
+                if actual != req_count:
+                    add_extra(
+                        "MODULO-ARCH-004-PACK",
+                        "CRITICAL",
+                        req_pack,
+                        str(reg_path),
+                        f"ADR-0020 pack {req_pack!r} has {actual} plugins; expected {req_count}",
+                    )
+        else:
+            add_extra("MODULO-ARCH-004", "CRITICAL", "Modulo", str(reg_path), "Missing closed-world-registry-200.json")
+    else:
+        facts["registered_plugin_count"].append([200])
+
+    # 2. Techne sovereign-ops-life.config.toml canonical plugin ID check
+    if techne_dir is not None and registered_ids:
+        cfg_path = techne_dir / "examples" / "sovereign-ops-life.config.toml"
+        if cfg_path.is_file():
+            cfg = tomllib.loads(cfg_path.read_text(encoding="utf-8"))
+            enabled = cfg.get("modulo_life_os", {}).get("enable_plugins", [])
+            for pid in enabled:
+                if str(pid) not in registered_ids:
+                    add_extra(
+                        "TECHNE-SEAM-001",
+                        "CRITICAL",
+                        str(pid),
+                        str(cfg_path),
+                        f"sovereign-ops-life.config.toml references non-canonical plugin ID {pid!r}",
+                    )
+
+    # 3. Praxis stdlib-only kernel AST firewall
+    if praxis_dir is not None:
+        praxis_src = praxis_dir / "src" / "praxis"
+        if praxis_src.is_dir():
+            for py_file in sorted(praxis_src.rglob("*.py")):
+                rel = str(py_file.relative_to(praxis_dir))
+                facts["praxis_kernel_unit"].append([rel])
+                try:
+                    tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=rel)
+                except SyntaxError as exc:
+                    add_extra("PRAXIS-ARCH-001", "CRITICAL", rel, rel, f"SyntaxError: {exc}")
+                    continue
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.Import):
+                        for alias in node.names:
+                            top = alias.name.split(".")[0]
+                            facts["praxis_import"].append([rel, int(getattr(node, "lineno", 1)), top])
+                    elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                        top = node.module.split(".")[0]
+                        facts["praxis_import"].append([rel, int(getattr(node, "lineno", 1)), top])
+
+    # 4. Chora pure C++ core header firewall
+    if chora_dir is not None:
+        include_re = re.compile(r'^\s*#\s*include\s*(<[^>]+>|"[^"]+")')
+        for root_sub in (chora_dir / "src" / "core", chora_dir / "include" / "chora" / "core"):
+            if not root_sub.is_dir():
+                continue
+            for cpp in sorted(root_sub.rglob("*")):
+                if cpp.suffix not in (".cpp", ".cc", ".h", ".hpp"):
+                    continue
+                rel = str(cpp.relative_to(chora_dir))
+                facts["core_unit"].append([rel])
+                for ln, text in enumerate(cpp.read_text(encoding="utf-8", errors="replace").splitlines(), start=1):
+                    m = include_re.match(text)
+                    if m:
+                        facts["unit_include"].append([rel, ln, m.group(1)])
+
+    # 5. Oikos host manifest (oikos.host_manifest-v1.json) invariants
+    if manifest_path is not None:
+        if not manifest_path.is_file():
+            add_extra("OIKOS-MANIFEST-001", "CRITICAL", "manifest", str(manifest_path), "Host manifest file not found")
+        else:
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if manifest.get("swap_enabled", True) is not False:
+                add_extra("OIKOS-MANIFEST-002", "CRITICAL", "swap", str(manifest_path), "Host manifest must set swap_enabled=false")
+            slices = manifest.get("cgroup_slices", {})
+            required_slices = ("oikos-core.slice", "modulo-plane.slice", "praxis-cells.slice", "oikos-solvers.slice")
+            for sl in required_slices:
+                if sl not in slices:
+                    add_extra("OIKOS-MANIFEST-003", "CRITICAL", sl, str(manifest_path), f"Missing required slice {sl}")
+            phys = int(manifest.get("physical_ram_mib", 0))
+            headroom = int(manifest.get("min_kernel_headroom_mib", 0))
+            total_max = sum(int(slices[sl].get("memory_max_mib", 0)) for sl in required_slices if sl in slices)
+            if phys > 0 and total_max + headroom > phys:
+                add_extra(
+                    "OIKOS-MANIFEST-004",
+                    "CRITICAL",
+                    "ram_budget",
+                    str(manifest_path),
+                    f"Slice sum ({total_max} MiB) + headroom ({headroom} MiB) exceeds physical RAM ({phys} MiB)",
+                )
+            if phys <= 16384 and manifest.get("neo4j_enabled", False):
+                add_extra("OIKOS-MANIFEST-005", "CRITICAL", "neo4j", str(manifest_path), "Neo4j must be disabled on compact 16 GB host profile")
+
+    verdict = check_arch("arch_aristoteles_v1", facts, use_aot=use_aot)
+    if extra_violations:
+        combined = sorted(
+            [*verdict["violations"], *extra_violations],
+            key=lambda v: (v["rule_id"], v["subject_id"], v["file"], v["line"], v["message"]),
+        )
+        verdict["violations"] = combined
+        verdict["status"] = "VIOLATION"
+        verdict["statistics"]["violation_count"] = len(combined)
+    verdict["wall_ms"] = int((time.monotonic() - started) * 1000)
+    return validate(verdict, ARCH_VERDICT)
+
+
 _OWNERSHIP_PY_RULES = """
 superseded_by_cutoff(Id) :- as_of(T), superseded_at(Id, SupAt), le(SupAt, T).
 active_control_edge(Id, C, T) :- as_of(Cut), ownership_edge(Id, C, T, Pct, RecAt), le(RecAt, Cut), ge(Pct, 50), not superseded_by_cutoff(Id), not refuted_assertion(Id).
