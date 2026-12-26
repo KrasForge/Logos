@@ -4,6 +4,7 @@ from .aeneas_pilot import TIER3_RUST_STATE_MACHINE, run_aeneas_pilot
 from .datalog_aot import (
     CANONICAL_PACKS,
     check_arch,
+    check_arch_all_repos,
     compile_pack_aot,
     find_aot_binary,
     resolve_pack,
@@ -77,6 +78,7 @@ __all__ = [
     "bwrap_available",
     "cgroup_cpu_quota",
     "check_arch",
+    "check_arch_all_repos",
     "check_lean_proof",
     "check_non_vacuity",
     "check_normative_compliance",

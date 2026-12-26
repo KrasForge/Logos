@@ -146,16 +146,25 @@ def emit(options: argparse.Namespace) -> int:
 
 
 def check_arch_cmd(options: argparse.Namespace) -> int:
-    facts_path: Path = options.facts
-    facts: Any
-    if facts_path.is_dir():
-        facts = facts_path
+    if options.all_repos:
+        verdict = kernel.check_arch_all_repos(
+            options.manifest,
+            workspace_root=options.workspace_root,
+            use_aot=not options.no_aot,
+        )
     else:
-        try:
-            facts = json.loads(facts_path.read_text(encoding="utf-8"))
-        except (OSError, ValueError) as error:
-            raise LogosError("INVALID_DOCUMENT", f"{facts_path}: {error}") from error
-    verdict = kernel.check_arch(options.pack, facts, use_aot=not options.no_aot)
+        if options.facts is None:
+            raise LogosError("INVALID_DOCUMENT", "check-arch requires --facts unless --all-repos is set")
+        facts_path: Path = options.facts
+        facts: Any
+        if facts_path.is_dir():
+            facts = facts_path
+        else:
+            try:
+                facts = json.loads(facts_path.read_text(encoding="utf-8"))
+            except (OSError, ValueError) as error:
+                raise LogosError("INVALID_DOCUMENT", f"{facts_path}: {error}") from error
+        verdict = kernel.check_arch(options.pack, facts, use_aot=not options.no_aot)
     if options.json:
         print(json.dumps(verdict, indent=2))
     else:
@@ -273,7 +282,10 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--output-dir", type=Path, help="write generated .sv, .rs, and .h files here")
     c = add("check-arch", check_arch_cmd, "run AOT Souffle architectural firewall pack (logos.arch_verdict-v1)")
     c.add_argument("--pack", default="pack-modulo-custody-v1", help="canonical pack id or .dl path")
-    c.add_argument("--facts", type=Path, required=True, help="JSON facts file or TSV facts directory")
+    c.add_argument("--facts", type=Path, help="JSON facts file or TSV facts directory")
+    c.add_argument("--all-repos", action="store_true", help="audit all 10 Aristoteles repos against arch_aristoteles_v1")
+    c.add_argument("--manifest", type=Path, help="Oikos host manifest JSON (oikos.host_manifest-v1.json)")
+    c.add_argument("--workspace-root", type=Path, help="root directory containing Aristoteles repositories")
     c.add_argument("--no-aot", action="store_true", help="bypass cached AOT binary and use parity evaluator")
     c = add("check-lean", check_lean_cmd, "audit Lean 4.36.0+ proofs against strict standard-axiom whitelist", solver=True)
     c.add_argument("file", type=Path, help="a .lean file")
