@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KrasForge/Logos/schemas/logos.envelope-v1.json",
+  "title": "logos.envelope-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "source_receipt_id",
+    "solver",
+    "proof_status",
+    "non_vacuous_covers_hit",
+    "operating_bounds"
+  ],
+  "properties": {
+    "contract": {
+      "const": "logos.envelope-v1"
+    },
+    "schema": {
+      "const": "logos.envelope-v1"
+    },
+    "source_receipt_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "solver": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "proof_status": {
+      "enum": [
+        "PROVEN_UNBOUNDED",
+        "VERIFIED_BOUNDED",
+        "OPTIMAL_SAT",
+        "REFUTED",
+        "UNSAT",
+        "VACUOUS_SPEC_ERROR",
+        "UNSOUND_AXIOM_ERROR",
+        "UNKNOWN_OR_TIMEOUT"
+      ]
+    },
+    "non_vacuous_covers_hit": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "operating_bounds": {
+      "type": "object",
+      "minProperties": 1,
+      "properties": {
+        "max_sustained_toggle_alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "max_burst_toggle_alpha": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "max_burst_window_cycles": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "legal_power_states": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        },
+        "parameter_clamps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "expr",
+              "proven"
+            ],
+            "properties": {
+              "expr": {
+                "type": "string",
+                "minLength": 1
+              },
+              "proven": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "additionalProperties": true
+    },
+    "envelope_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  }
+}

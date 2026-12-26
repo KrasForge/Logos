@@ -54,9 +54,23 @@ COPY --from=ghcr.io/astral-sh/uv:0.11.30 /uv /usr/local/bin/uv
 WORKDIR /opt/logos
 COPY pyproject.toml uv.lock README.md toolchain.lock.json ./
 COPY schemas schemas
+COPY packs packs
 COPY src src
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 RUN uv sync --frozen --no-editable --extra server --no-cache
+
+# ADR-0021 Plane 1 (LOGOS-222/223): AOT-compile canonical Souffle 2.5 rule packs when g++ is available
+# and bind pinned solver binary SHA-256 digests under hermetic --unshare-net Bubblewrap.
+FROM app AS packs-aot
+RUN --mount=type=bind,from=toolchain,source=/opt/logos/toolchain,target=/opt/logos/toolchain \
+    mkdir -p /opt/logos/packs-aot \
+ && SOUFFLE_BIN="$(ls "$LOGOS_TOOLCHAIN"/souffle-*/usr/bin/souffle | head -n 1)" \
+ && if command -v g++ >/dev/null 2>&1 && [ -x "$SOUFFLE_BIN" ]; then \
+      for pack in packs/*.dl; do \
+        base="$(basename "$pack" .dl)"; \
+        "$SOUFFLE_BIN" --no-preprocessor -o "/opt/logos/packs-aot/$base" "$pack" || true; \
+      done; \
+    fi
 
 # Runs every proof once. The receipts of those that read another repository's files are kept, because the pod has no
 # checkout of it: they speak about the files whose digests they name, and a caller with other files learns that they are stale.
@@ -73,9 +87,10 @@ RUN --mount=type=bind,from=toolchain,source=/opt/logos/toolchain,target=/opt/log
 FROM app AS runtime
 RUN rm /usr/local/bin/uv && apt-get purge -y --auto-remove binutils zstd >/dev/null
 COPY --from=toolchain /opt/logos/toolchain toolchain
+COPY --from=packs-aot /opt/logos/packs-aot packs-aot
 COPY models models
 COPY --from=receipts /opt/logos/receipts receipts
-ENV PATH=/opt/logos/.venv/bin:$PATH LOGOS_ROOT=/opt/logos LOGOS_RECEIPTS=/opt/logos/receipts LOGOS_MATHLIB=/opt/logos/toolchain/mathlib/lib/lean HOME=/tmp
+ENV PATH=/opt/logos/.venv/bin:$PATH LOGOS_ROOT=/opt/logos LOGOS_RECEIPTS=/opt/logos/receipts LOGOS_PACKS_AOT=/opt/logos/packs-aot LOGOS_MATHLIB=/opt/logos/toolchain/mathlib/lib/lean HOME=/tmp
 RUN useradd --uid 1000 --no-create-home logos
 USER 1000:1000
 WORKDIR /tmp

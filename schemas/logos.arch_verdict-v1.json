@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KrasForge/Logos/schemas/logos.arch_verdict-v1.json",
+  "title": "logos.arch_verdict-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "pack_id",
+    "pack_binary_sha256",
+    "facts_merkle_root",
+    "status",
+    "wall_ms",
+    "violations"
+  ],
+  "properties": {
+    "contract": {
+      "const": "logos.arch_verdict-v1"
+    },
+    "schema": {
+      "const": "logos.arch_verdict-v1"
+    },
+    "pack_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "pack_binary_sha256": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "facts_merkle_root": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "status": {
+      "enum": [
+        "CLEAN",
+        "VIOLATION",
+        "UNKNOWN_OR_TIMEOUT"
+      ]
+    },
+    "wall_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "engine": {
+      "type": "string",
+      "minLength": 1
+    },
+    "aot_compiled": {
+      "type": "boolean"
+    },
+    "violations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rule_id",
+          "severity",
+          "subject_id",
+          "file",
+          "line",
+          "message"
+        ],
+        "properties": {
+          "rule_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "severity": {
+            "enum": [
+              "CRITICAL",
+              "HIGH",
+              "MEDIUM",
+              "LOW",
+              "INFO"
+            ]
+          },
+          "subject_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
+          "plugin_number": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "statistics": {
+      "type": "object"
+    }
+  }
+}

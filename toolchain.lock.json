@@ -30,5 +30,32 @@
     "entry": "opa"
   },
   "z3": {"version": "5.5.0", "python": "z3-solver==5.5.0.0"},
-  "clingo": {"version": "5.8.3", "python": "clingo==5.8.3"}
+  "clingo": {"version": "5.8.3", "python": "clingo==5.8.3"},
+  "bitwuzla": {
+    "version": "0.11.1",
+    "lane": "heavy",
+    "sandbox": "bwrap-unshare-net",
+    "license": "MIT",
+    "pinned_release": "bitwuzla-0.11.1-linux-x86_64"
+  },
+  "highs": {
+    "version": "1.16.1",
+    "lane": "fast_or_heavy",
+    "sandbox": "bwrap-unshare-net",
+    "license": "MIT",
+    "pinned_release": "highs-1.16.1-linux-x86_64"
+  },
+  "oss_cad_suite": {
+    "version": "2026-12-24",
+    "lane": "heavy",
+    "sandbox": "bwrap-unshare-net",
+    "tools": ["sby", "eqy", "yosys", "smtbmc"],
+    "pinned_release": "oss-cad-suite-linux-x64-20261224"
+  },
+  "lean4export": {
+    "version": "4.36.0",
+    "lane": "heavy",
+    "sandbox": "bwrap-unshare-net",
+    "standard_axioms": ["propext", "Classical.choice", "Quot.sound"]
+  }
 }

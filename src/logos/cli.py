@@ -10,10 +10,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
-from . import __version__, catalog, chora_bridge, drift, toolchain
+from . import __version__, catalog, drift, kernel, lower, toolchain
 from .contracts import BINDING, DATALOG, MODEL, OPT, RECEIPT, STEGANOS, LogosError, load, validate
 from .counterexample import export
-from .receipt import EXIT, EXIT_STALE, PASSING, REFUTED, UNKNOWN
+from .receipt import EXIT, EXIT_STALE, PASSING, REFUTED, UNKNOWN, UNSAT, UNSOUND_AXIOM_ERROR, VACUOUS_SPEC_ERROR
+from .runners import lean as lean_runner
 from .runners.process import Limits
 
 EXIT_UNKNOWN = EXIT[UNKNOWN]
@@ -52,7 +53,11 @@ def _finish(receipts: list[dict[str, Any]], options: argparse.Namespace) -> int:
         for receipt in receipts:
             _show(receipt)
     statuses = {r["status"] for r in receipts}
-    return EXIT[REFUTED] if REFUTED in statuses else EXIT_UNKNOWN if UNKNOWN in statuses or not receipts else 0
+    if REFUTED in statuses or UNSAT in statuses:
+        return EXIT[REFUTED]
+    if any(s in statuses for s in (UNKNOWN, VACUOUS_SPEC_ERROR, UNSOUND_AXIOM_ERROR)) or not receipts:
+        return EXIT_UNKNOWN
+    return 0
 
 
 def _limits(options: argparse.Namespace) -> dict[str, Any]:
@@ -116,31 +121,85 @@ def trace(options: argparse.Namespace) -> int:
 
 def emit(options: argparse.Namespace) -> int:
     model = load(options.file, MODEL)
+    receipt = lower.glossa.emit_model(
+        model,
+        target=options.target,
+        require_proof=not getattr(options, "skip_proof_gate", False),
+        mode=options.mode,
+        master_seed=options.seed,
+        trajectories=options.trajectories,
+    )
+    emitted = receipt["result"]["emitted"]
     if options.target == "chora":
-        emitted = chora_bridge.emit_chora_model_v1(
-            model,
-            mode=options.mode,
-            master_seed=options.seed,
-            trajectories=options.trajectories,
-        )
+        text = json.dumps(emitted["chora_model"], indent=2) + "\n"
+    elif options.target == "both":
+        text = json.dumps({"chora_model": emitted["chora_model"], "rust_guards": emitted["rust_guards"]}, indent=2) + "\n"
+    elif options.json:
         text = json.dumps(emitted, indent=2) + "\n"
-    elif options.target == "rust":
-        rust_bundle = chora_bridge.emit_rust_guards(model)
-        text = json.dumps(rust_bundle, indent=2) + "\n" if options.json else str(rust_bundle["rust_code"])
     else:
-        chora_doc = chora_bridge.emit_chora_model_v1(
-            model,
-            mode=options.mode,
-            master_seed=options.seed,
-            trajectories=options.trajectories,
-        )
-        rust_bundle = chora_bridge.emit_rust_guards(model)
-        text = json.dumps({"chora_model": chora_doc, "rust_guards": rust_bundle}, indent=2) + "\n"
+        text = str(emitted["code"])
     if options.output:
         options.output.write_text(text, encoding="utf-8")
     else:
         print(text.rstrip("\n"))
     return 0
+
+
+def check_arch_cmd(options: argparse.Namespace) -> int:
+    facts_path: Path = options.facts
+    facts: Any
+    if facts_path.is_dir():
+        facts = facts_path
+    else:
+        try:
+            facts = json.loads(facts_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as error:
+            raise LogosError("INVALID_DOCUMENT", f"{facts_path}: {error}") from error
+    verdict = kernel.check_arch(options.pack, facts, use_aot=not options.no_aot)
+    if options.json:
+        print(json.dumps(verdict, indent=2))
+    else:
+        print(f"{verdict['status']}  {verdict['pack_id']}  ({verdict['engine']}, {verdict['wall_ms']} ms)")
+        for v in verdict["violations"]:
+            print(f"  {v['rule_id']} [{v['severity']}] {v['subject_id']} ({v['file']}:{v['line']}): {v['message']}")
+    return 0 if verdict["status"] == "CLEAN" else 1 if verdict["status"] == "VIOLATION" else EXIT_UNKNOWN
+
+
+def check_lean_cmd(options: argparse.Namespace) -> int:
+    modules = lean_runner.gather(options.file)
+    lim_kwargs = _limits(options)
+    if "limits" in lim_kwargs:
+        receipt = kernel.check_lean_proof(options.file.stem, modules, limits=lim_kwargs["limits"])
+    elif lim_kwargs.get("memory_mb") is not None:
+        receipt = kernel.check_lean_proof(options.file.stem, modules, limits=Limits(300, lim_kwargs["memory_mb"]))
+    else:
+        receipt = kernel.check_lean_proof(options.file.stem, modules)
+    return _finish([receipt], options)
+
+
+def emit_rdl_cmd(options: argparse.Namespace) -> int:
+    raw_text = options.file.read_text(encoding="utf-8")
+    rdl_input: Any
+    if options.file.suffix == ".json":
+        try:
+            rdl_input = json.loads(raw_text)
+        except ValueError as error:
+            raise LogosError("INVALID_DOCUMENT", f"{options.file}: {error}") from error
+    else:
+        rdl_input = raw_text
+    receipt = lower.rdl.emit_rdl(rdl_input)
+    res = receipt["result"]
+    if options.output_dir:
+        options.output_dir.mkdir(parents=True, exist_ok=True)
+        base = res["addrmap"].lower()
+        (options.output_dir / f"{base}_csr.sv").write_text(res["sv_csr"], encoding="utf-8")
+        (options.output_dir / f"{base}_pac.rs").write_text(res["rust_pac"], encoding="utf-8")
+        (options.output_dir / f"{base}_csr.h").write_text(res["c_hdr"], encoding="utf-8")
+    if options.json or not options.output_dir:
+        print(json.dumps(receipt, indent=2))
+    else:
+        print(f"{receipt['status']}  {res['addrmap']}  systemrdl_sha256={res['systemrdl_sha256']}")
+    return 0 if receipt["status"] in PASSING else EXIT_UNKNOWN
 
 
 def serve(options: argparse.Namespace) -> int:
@@ -201,13 +260,23 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--to", choices=sorted(export.FORMATS), default="text")
     c.add_argument("--shrink", action="store_true", help="remove redundant cycles from the trace before exporting")
     c.add_argument("--output", type=Path)
-    c = add("emit", emit, "lower a logos.model-v1 into chora.model-v1 and/or Rust transition guards (Folded Glossa)")
+    c = add("emit", emit, "lower a verified logos.model-v1 into rust, c, wasm, or chora (Folded Glossa)")
     c.add_argument("file", type=Path, help="a logos.model-v1 JSON file")
-    c.add_argument("--target", choices=["chora", "rust", "both"], default="chora")
+    c.add_argument("--target", choices=["rust", "c", "wasm", "chora", "both"], default="chora")
     c.add_argument("--mode", choices=["discrete_step", "boundary_hunt"], default="discrete_step")
     c.add_argument("--seed", type=int, default=20261225)
     c.add_argument("--trajectories", type=int, default=256)
+    c.add_argument("--skip-proof-gate", action="store_true", help="skip pre-emit proof gate (not recommended)")
     c.add_argument("--output", type=Path)
+    c = add("emit-rdl", emit_rdl_cmd, "lower SystemRDL / IP-XACT into matching SV CSR + Rust PAC + C header (Folded Glossa)")
+    c.add_argument("file", type=Path, help="a .rdl or register-map .json file")
+    c.add_argument("--output-dir", type=Path, help="write generated .sv, .rs, and .h files here")
+    c = add("check-arch", check_arch_cmd, "run AOT Souffle architectural firewall pack (logos.arch_verdict-v1)")
+    c.add_argument("--pack", default="pack-modulo-custody-v1", help="canonical pack id or .dl path")
+    c.add_argument("--facts", type=Path, required=True, help="JSON facts file or TSV facts directory")
+    c.add_argument("--no-aot", action="store_true", help="bypass cached AOT binary and use parity evaluator")
+    c = add("check-lean", check_lean_cmd, "audit Lean 4.36.0+ proofs against strict standard-axiom whitelist", solver=True)
+    c.add_argument("file", type=Path, help="a .lean file")
     c = add("toolchain", tools, "show or install the pinned solvers")
     c.add_argument("action", choices=["status", "install"], nargs="?", default="status")
     c.add_argument("--only", action="append", choices=toolchain.DOWNLOADED)

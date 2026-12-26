@@ -1,0 +1,54 @@
+// ============================================================================
+// bitemporal_conflict.dl — Stratified ADR-009 Bitemporal KG Conflict Closure
+// (ADR-0021 LOGOS-228) — returns cited assertion_id pairs
+// ============================================================================
+
+.decl as_of(cutoff: symbol)
+.decl functional_predicate(pred: symbol)
+.decl assertion(assertion_id: symbol, subj: symbol, pred: symbol, obj: symbol, stance: symbol, valid_from: number, valid_to: number)
+.decl recorded(assertion_id: symbol, recorded_at: symbol)
+.decl superseded_at(assertion_id: symbol, sup_at: symbol)
+
+.input as_of, functional_predicate, assertion, recorded, superseded_at
+
+.decl superseded_by_cutoff(assertion_id: symbol)
+superseded_by_cutoff(Id) :-
+    as_of(T),
+    superseded_at(Id, SupAt),
+    SupAt <= T.
+
+.decl active_assertion(assertion_id: symbol, subj: symbol, pred: symbol, obj: symbol, stance: symbol, vfrom: number, vto: number)
+.output active_assertion
+active_assertion(Id, Subj, Pred, Obj, Stance, VFrom, VTo) :-
+    as_of(T),
+    assertion(Id, Subj, Pred, Obj, Stance, VFrom, VTo),
+    recorded(Id, RecAt),
+    RecAt <= T,
+    !superseded_by_cutoff(Id).
+
+.decl active_support(assertion_id: symbol, subj: symbol, pred: symbol, obj: symbol, vfrom: number, vto: number)
+active_support(Id, Subj, Pred, Obj, VFrom, VTo) :-
+    active_assertion(Id, Subj, Pred, Obj, "SUPPORTS", VFrom, VTo).
+
+.decl active_refute(assertion_id: symbol, subj: symbol, pred: symbol, obj: symbol, vfrom: number, vto: number)
+active_refute(Id, Subj, Pred, Obj, VFrom, VTo) :-
+    active_assertion(Id, Subj, Pred, Obj, "REFUTES", VFrom, VTo).
+
+.decl functional_conflict(subj: symbol, pred: symbol, id1: symbol, obj1: symbol, id2: symbol, obj2: symbol)
+.output functional_conflict
+functional_conflict(Subj, Pred, Id1, Obj1, Id2, Obj2) :-
+    functional_predicate(Pred),
+    active_support(Id1, Subj, Pred, Obj1, S1, E1),
+    active_support(Id2, Subj, Pred, Obj2, S2, E2),
+    Id1 < Id2,
+    Obj1 != Obj2,
+    S1 <= E2,
+    S2 <= E1.
+
+.decl stance_conflict(subj: symbol, pred: symbol, obj: symbol, sup_id: symbol, ref_id: symbol)
+.output stance_conflict
+stance_conflict(Subj, Pred, Obj, SupId, RefId) :-
+    active_support(SupId, Subj, Pred, Obj, S1, E1),
+    active_refute(RefId, Subj, Pred, Obj, S2, E2),
+    S1 <= E2,
+    S2 <= E1.

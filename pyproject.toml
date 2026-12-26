@@ -22,6 +22,7 @@ logos-mcp = "logos.mcp.server:main"
 packages = ["src/logos"]
 [tool.hatch.build.targets.wheel.force-include]
 "schemas" = "logos/_data/schemas"
+"packs" = "logos/_data/packs"
 "toolchain.lock.json" = "logos/_data/toolchain.lock.json"
 
 [tool.pytest.ini_options]
