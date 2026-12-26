@@ -1,0 +1,68 @@
+// ============================================================================
+// ownership_rollup.dl — Stratified ADR-009 Bitemporal KG Ownership Rollup
+// (ADR-0021 LOGOS-228) — returns cited assertion_id provenance
+// ============================================================================
+
+.decl as_of(cutoff: symbol)
+.decl ownership_edge(assertion_id: symbol, controller: symbol, target: symbol, pct: number, recorded_at: symbol)
+.decl control_edge(assertion_id: symbol, controller: symbol, target: symbol, recorded_at: symbol)
+.decl superseded_at(assertion_id: symbol, sup_at: symbol)
+.decl refuted_assertion(assertion_id: symbol)
+.decl sanctioned(entity: symbol)
+.decl depends_on(consumer: symbol, supplier: symbol)
+
+.input as_of, ownership_edge, control_edge, superseded_at, refuted_assertion, sanctioned, depends_on
+
+.decl superseded_by_cutoff(assertion_id: symbol)
+superseded_by_cutoff(Id) :-
+    as_of(T),
+    superseded_at(Id, SupAt),
+    SupAt <= T.
+
+.decl active_control_edge(assertion_id: symbol, controller: symbol, target: symbol)
+.output active_control_edge
+active_control_edge(Id, C, T) :-
+    as_of(Cut),
+    ownership_edge(Id, C, T, Pct, RecAt),
+    RecAt <= Cut,
+    Pct >= 50,
+    !superseded_by_cutoff(Id),
+    !refuted_assertion(Id).
+
+active_control_edge(Id, C, T) :-
+    as_of(Cut),
+    control_edge(Id, C, T, RecAt),
+    RecAt <= Cut,
+    !superseded_by_cutoff(Id),
+    !refuted_assertion(Id).
+
+.decl effective_control(controller: symbol, target: symbol, via_assertion_id: symbol)
+.output effective_control
+effective_control(C, T, Id) :-
+    active_control_edge(Id, C, T).
+
+effective_control(C, T, Id) :-
+    effective_control(C, Mid, _),
+    active_control_edge(Id, Mid, T).
+
+.decl cyclic_control(entity: symbol)
+.output cyclic_control
+cyclic_control(X) :-
+    effective_control(X, X, _).
+
+.decl sanctions_exposed(target: symbol, controller: symbol, via_assertion_id: symbol)
+.output sanctions_exposed
+sanctions_exposed(Target, Controller, Id) :-
+    sanctioned(Controller),
+    effective_control(Controller, Target, Id),
+    Controller != Target.
+
+.decl depends_trans(consumer: symbol, supplier: symbol)
+depends_trans(A, B) :- depends_on(A, B).
+depends_trans(A, C) :- depends_trans(A, B), depends_on(B, C).
+
+.decl supply_chain_exposed(consumer: symbol, supplier: symbol, origin: symbol, via_assertion_id: symbol)
+.output supply_chain_exposed
+supply_chain_exposed(Consumer, Supplier, Origin, Id) :-
+    depends_trans(Consumer, Supplier),
+    sanctions_exposed(Supplier, Origin, Id).

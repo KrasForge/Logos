@@ -1,0 +1,119 @@
+// ============================================================================
+// arch_aristoteles_v1.dl — Cross-Repo Architectural Firewall (ADR-0021 LOGOS-223)
+// Enforces:
+//   1. CHORA-ARCH-001..003: chora_core zero-I/O, core/shell firewall, FP flags
+//   2. PRAXIS-ARCH-001: Praxis kernel zero-third-party / sibling-repo dependency rule
+//   3. MODULO-ARCH-001..004 & COUNT: ADR-0020 200-plugin custody firewall
+// ============================================================================
+
+// --- Chora Core EDB ---
+.decl core_unit(file: symbol)
+.decl shell_unit(file: symbol)
+.decl unit_include(file: symbol, line: number, header: symbol)
+.decl local_include_edge(src_file: symbol, line: number, dst_file: symbol)
+.decl core_compile_flag(file: symbol, line: number, flag: symbol)
+
+// --- Praxis Kernel EDB ---
+.decl praxis_kernel_unit(file: symbol)
+.decl praxis_import(file: symbol, line: number, imported_pkg: symbol)
+.decl praxis_stdlib_allowlist(pkg: symbol)
+
+// --- Modulo Custody EDB ---
+.decl plugin_manifest(num: number, id: symbol, ptype: symbol, role: symbol, tlp: symbol)
+.decl plugin_import(id: symbol, imported_module: symbol, file: symbol, line: number)
+.decl plugin_sql_permission(id: symbol, perm_kind: symbol)
+.decl wasm_binary_import(id: symbol, host_env: symbol, func_name: symbol)
+.decl registered_plugin_count(total: number)
+
+.input core_unit, shell_unit, unit_include, local_include_edge, core_compile_flag
+.input praxis_kernel_unit, praxis_import, praxis_stdlib_allowlist
+.input plugin_manifest, plugin_import, plugin_sql_permission, wasm_binary_import, registered_plugin_count
+
+.decl arch_violation(rule_id: symbol, subject_id: symbol, file: symbol, line: number, detail: symbol)
+.output arch_violation
+
+// --- Chora forbidden headers & FP flags ---
+.decl chora_forbidden_header(header: symbol)
+chora_forbidden_header("<fstream>").
+chora_forbidden_header("<filesystem>").
+chora_forbidden_header("<iostream>").
+chora_forbidden_header("<chrono>").
+chora_forbidden_header("<sys/socket.h>").
+chora_forbidden_header("<pthread.h>").
+chora_forbidden_header("<unistd.h>").
+chora_forbidden_header("<cstdio>").
+chora_forbidden_header("<netinet/in.h>").
+chora_forbidden_header("<arpa/inet.h>").
+chora_forbidden_header("<thread>").
+chora_forbidden_header("<mutex>").
+
+.decl chora_forbidden_flag(flag: symbol)
+chora_forbidden_flag("-ffast-math").
+chora_forbidden_flag("-Ofast").
+chora_forbidden_flag("-funsafe-math-optimizations").
+chora_forbidden_flag("-ffp-contract=fast").
+chora_forbidden_flag("-ffp-contract=on").
+
+.decl core_reaches(src_file: symbol, line: number, dst_file: symbol)
+core_reaches(Src, Line, Dst) :-
+    core_unit(Src),
+    local_include_edge(Src, Line, Dst).
+core_reaches(Src, Line, Dst) :-
+    core_reaches(Src, Line, Mid),
+    local_include_edge(Mid, _, Dst).
+
+arch_violation("CHORA-ARCH-001", File, File, Line, cat("chora_core forbidden I/O or non-deterministic header: ", Hdr)) :-
+    core_unit(File),
+    unit_include(File, Line, Hdr),
+    chora_forbidden_header(Hdr).
+
+arch_violation("CHORA-ARCH-001", Src, Src, Line, cat("chora_core transitive forbidden header: ", Hdr)) :-
+    core_reaches(Src, Line, Via),
+    unit_include(Via, _, Hdr),
+    chora_forbidden_header(Hdr).
+
+arch_violation("CHORA-ARCH-002", Src, Src, Line, cat("chora_core includes shell unit: ", Dst)) :-
+    core_reaches(Src, Line, Dst),
+    shell_unit(Dst).
+
+arch_violation("CHORA-ARCH-003", File, File, Line, cat("chora_core forbidden FP compiler flag: ", Flag)) :-
+    core_compile_flag(File, Line, Flag),
+    chora_forbidden_flag(Flag).
+
+// --- Praxis Kernel zero-dependency rule ---
+arch_violation("PRAXIS-ARCH-001", File, File, Line, cat("Praxis kernel imports non-stdlib dependency: ", Pkg)) :-
+    praxis_kernel_unit(File),
+    praxis_import(File, Line, Pkg),
+    !praxis_stdlib_allowlist(Pkg).
+
+// --- Modulo ADR-0020 200-plugin invariants ---
+.decl forbidden_raw_io(mod: symbol)
+forbidden_raw_io("pg").
+forbidden_raw_io("jdbc:postgresql").
+forbidden_raw_io("neo4j-driver").
+forbidden_raw_io("std::fs").
+forbidden_raw_io("node:fs").
+forbidden_raw_io("java.nio.file.Files").
+
+arch_violation("MODULO-ARCH-001", id, file, line, cat("Forbidden direct DB/FS import bypassing @modulo/core: ", mod)) :-
+    plugin_manifest(_, id, _, _, _),
+    plugin_import(id, mod, file, line),
+    forbidden_raw_io(mod).
+
+arch_violation("MODULO-ARCH-002", id, "modulo.plugin.json", 1, "stateless_projector cannot declare write/mutate permissions") :-
+    plugin_manifest(_, id, _, "stateless_projector", _),
+    plugin_sql_permission(id, perm),
+    perm != "viewport_bookmark_write".
+
+arch_violation("MODULO-ARCH-003", id, "module.wasm", 0, cat("Forbidden WASI/ambient host import in WASM plugin: ", fn)) :-
+    plugin_manifest(_, id, "WASM", _, _),
+    wasm_binary_import(id, env, fn),
+    env != "modulo_pure_abi_v1".
+
+arch_violation("MODULO-ARCH-004", id, "modulo.plugin.json", 1, "Plugin ID exceeds closed-world 200-plugin cap without ADR-0020 amendment") :-
+    plugin_manifest(num, id, _, _, _),
+    (num < 1 ; num > 200).
+
+arch_violation("MODULO-ARCH-004-COUNT", "REGISTRY", "registry.json", 1, "Total registered plugins > 200") :-
+    registered_plugin_count(total),
+    total > 200.

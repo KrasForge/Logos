@@ -52,6 +52,14 @@ ALL = {
     "preflight_chora_falsify",
     "synthesize_chora_clamps",
     "emit_chora_model",
+    "check_arch",
+    "check_lean",
+    "solve_highs",
+    "rank_inbox_blockers",
+    "check_normative_rules",
+    "run_hw_formal_lec",
+    "emit_rdl",
+    "run_bitemporal_kg_rules",
 }
 TOKEN, WEAK = "a" * 40, "b" * 40
 
@@ -298,6 +306,72 @@ def test_every_tool_answers(ask):
         model=fixture("model_turnstile.json"),
         include_rust_guards=False,
     )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "check_arch",
+        pack_id="pack-modulo-custody-v1",
+        facts={
+            "plugin_manifest": [[1, "notes.markdown_editor", "INTERNAL", "core_vault_entity", "TLP:GREEN"]],
+            "plugin_import": [["notes.markdown_editor", "@modulo/core", "src/index.ts", 1]],
+            "registered_plugin_count": [[1]],
+        },
+        use_aot=False,
+    )["status"] == "CLEAN"
+    assert ask(
+        "solve_highs",
+        problem={
+            "name": "mcp_lp_smoke",
+            "sense": "max",
+            "variables": [{"name": "x", "type": "continuous", "lb": 0, "ub": 10, "cost": 3.0}],
+            "constraints": [{"name": "c1", "coeffs": {"x": 1.0}, "sense": "<=", "rhs": 4.0}],
+        },
+    )["status"] == "OPTIMAL_SAT"
+    assert ask(
+        "rank_inbox_blockers",
+        items=[
+            {"id": "task_a", "priority": 2, "blocks": ["task_b"]},
+            {"id": "task_b", "priority": 5, "blocks": []},
+        ],
+    )["status"] == "OPTIMAL_SAT"
+    assert ask(
+        "check_normative_rules",
+        normative_spec={
+            "kind": "spdx_matrix",
+            "outbound_license": "MIT",
+            "components": [{"name": "z3", "spdx_id": "MIT", "linking": "dynamic"}],
+        },
+    )["status"] == "PROVEN_UNBOUNDED"
+    assert ask(
+        "run_hw_formal_lec",
+        hw_spec={
+            "design_id": "mcp_cnt",
+            "mode": "prove",
+            "bit_width": 8,
+            "max_safe_value": 100,
+            "wrap_guard": True,
+            "sva_source": "module m; cover property (@(posedge clk) en); assert property (@(posedge clk) reg <= 100); endmodule",
+        },
+    )["status"] == "PROVEN_UNBOUNDED"
+    assert ask(
+        "emit_rdl",
+        rdl={
+            "name": "mcp_ctrl",
+            "registers": [{"name": "CTRL", "offset": 0, "fields": [{"name": "en", "lsb": 0, "msb": 0, "access": "rw", "reset": 0}]}],
+        },
+    )["status"] == "PROVEN_UNBOUNDED"
+    assert ask(
+        "run_bitemporal_kg_rules",
+        pack_id="ownership_rollup",
+        facts={
+            "as_of": [["2026-12-25"]],
+            "ownership_edge": [["a1", "holdco", "subco", 80, "2026-01-01"]],
+            "sanctioned": [["holdco"]],
+        },
+    )["status"] == "VERIFIED_BOUNDED"
+    assert ask(
+        "check_lean",
+        main="M",
+        modules={"M": "theorem smoke_ok : 2 + 2 = 4 := rfl"},
+    )["status"] == "PROVEN_UNBOUNDED"
 
 
 @pytest.mark.tool("lean", "tlc")

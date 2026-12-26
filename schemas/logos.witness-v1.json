@@ -1,0 +1,187 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KrasForge/Logos/schemas/logos.witness-v1.json",
+  "title": "logos.witness-v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract",
+    "witness_kind",
+    "model",
+    "property",
+    "digest"
+  ],
+  "properties": {
+    "contract": {
+      "const": "logos.witness-v1"
+    },
+    "schema": {
+      "const": "logos.witness-v1"
+    },
+    "witness_id": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "witness_kind": {
+      "enum": [
+        "state_trace",
+        "waveform_coi",
+        "input_assignment",
+        "unsat_core"
+      ]
+    },
+    "model": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "property": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "minimal": {
+      "type": "boolean"
+    },
+    "loop_to": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "index",
+          "action",
+          "state"
+        ],
+        "properties": {
+          "index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "null for the initial state"
+          },
+          "state": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "coi_signals": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300
+      }
+    },
+    "waveform_cycles": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "assignment": {
+      "type": "object"
+    },
+    "unsat_core_atoms": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "conflicting_ids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "reasons": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "witness_kind": {
+            "const": "state_trace"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "steps"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "witness_kind": {
+            "const": "waveform_coi"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "coi_signals",
+          "waveform_cycles"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "witness_kind": {
+            "const": "input_assignment"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "assignment"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "witness_kind": {
+            "const": "unsat_core"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "unsat_core_atoms"
+        ]
+      }
+    }
+  ]
+}

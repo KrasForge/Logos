@@ -10,12 +10,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import __version__, assurance, chora_bridge, drift, hw, life, mev, modulo_custody, ops
+from .. import __version__, assurance, chora_bridge, drift, hw, kernel, life, lower, mev, modulo_custody, ops
 from ..catalog import Catalog, check_document
 from ..contracts import DATALOG, MODEL, OPT, STEGANOS, LogosError, canonical, digest
 from ..counterexample import export
 from ..lower import mev_sizing
-from ..receipt import BOUNDED, Backend, Outcome, Subject, claim, issue
+from ..receipt import BOUNDED, PASSING, Backend, Outcome, Subject, claim, issue
 from ..runners import lean, smt, tla
 from ..runners.process import Limits
 from .access import CHECK, PROVE
@@ -64,14 +64,16 @@ class Service:
             return found
         run = found.get("counterexample")
         short: dict[str, Any] = {"spilled": self.keep(found), "bytes": len(canonical(found))}
-        for key in ("receipt_id", "status", "freshness", "promotable", "bounds"):
+        for key in ("receipt_id", "status", "freshness", "promotable", "bounds", "pack_id", "wall_ms"):
             if key in found:
                 short[key] = found[key]
         if found.get("error"):
             short["error"] = {"code": found["error"]["code"], "message": found["error"]["message"][:300]}
         if "claims" in found:
-            bad = [c["name"][:120] for c in found["claims"] if c["status"] not in ("PROVEN_UNBOUNDED", "VERIFIED_BOUNDED")]
+            bad = [c["name"][:120] for c in found["claims"] if c["status"] not in PASSING]
             short["claims"] = {"all": len(found["claims"]), "not_verified": len(bad), "first": bad[:3]}
+        if "violations" in found and isinstance(found["violations"], list):
+            short["violations"] = {"count": len(found["violations"]), "first": [v.get("rule_id") for v in found["violations"][:5]]}
         if run:
             short["counterexample"] = {"digest": self.keep(run), "property": run["property"][:200], "kind": run["kind"], "minimal": run.get("minimal", False),
                                        "actions": [s["action"] for s in run["steps"][1:21]], "steps": len(run["steps"]) - 1}
@@ -405,6 +407,65 @@ def emit_chora_model_tool(service: Service, given: dict[str, Any]) -> dict[str, 
     )
 
 
+def check_arch_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return kernel.check_arch(
+        str(given.get("pack_id", "pack-modulo-custody-v1")),
+        given["facts"],
+        use_aot=bool(given.get("use_aot", True)),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def check_lean_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    modules = given["modules"]
+    main = str(given.get("main") or next(iter(modules), ""))
+    return kernel.check_lean_proof(main, modules, limits=service.limits(given.get("seconds")))
+
+
+def solve_highs_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    cap_ms = int(service.limits(given.get("seconds")).seconds * 1000)
+    timeout_ms = min(int(given.get("timeout_ms", 5000)), cap_ms)
+    return kernel.solve_linear_milp_qp(
+        given["problem"],
+        threads=given.get("threads"),
+        timeout_ms=timeout_ms,
+    )
+
+
+def rank_inbox_blockers_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return kernel.rank_inbox_blockers(
+        given["items"],
+        name=str(given.get("name", "inbox_triage_blockers")),
+        require_acyclic=bool(given.get("require_acyclic", True)),
+    )
+
+
+def check_normative_rules_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return kernel.check_normative_compliance(
+        given["normative_spec"],
+        name=given.get("name"),
+    )
+
+
+def run_hw_formal_lec_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return kernel.run_hw_formal_and_lec(
+        given["hw_spec"],
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def emit_rdl_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return lower.rdl.emit_rdl(given["rdl"])
+
+
+def run_bitemporal_kg_rules_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return kernel.run_bitemporal_kg_rules(
+        str(given["pack_id"]),
+        given["facts"],
+        name=given.get("name"),
+    )
+
+
 TOOLS = {tool.name: tool for tool in (
     Tool("run_model_check", PROVE,
          "Check a state machine: every reachable state is explored, and a violated property comes with a shortest run that violates it. "
@@ -599,6 +660,59 @@ TOOLS = {tool.name: tool for tool in (
                   "include_rust_guards": {"type": "boolean"},
                   "seconds": SECONDS},
                  ("model",)), emit_chora_model_tool),
+    Tool("check_arch", CHECK,
+         "Evaluate Plane 1 AOT Soufflé architectural firewall packs (pack-modulo-custody-v1, arch_aristoteles_v1, pack-hw-security-v1) "
+         "in <150ms, returning canonical logos.arch_verdict-v1 (ADR-0021 / LOGOS-223).",
+         _object({"pack_id": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "facts": {"type": "object"},
+                  "use_aot": {"type": "boolean"},
+                  "seconds": SECONDS},
+                 ("facts",)), check_arch_tool),
+    Tool("check_lean", PROVE,
+         "Run Plane 4 Lean 4.36.0+ multi-kernel and standard-axiom gate permitting strictly {propext, Classical.choice, Quot.sound}; "
+         "rejects sorry, custom axioms, and native_decide with UNSOUND_AXIOM_ERROR (ADR-0021 / LOGOS-224).",
+         _object({"main": MODULE,
+                  "modules": {"type": "object", "minProperties": 1, "maxProperties": 30, "propertyNames": MODULE, "additionalProperties": TEXT},
+                  "seconds": SECONDS},
+                 ("modules",)), check_lean_tool),
+    Tool("solve_highs", CHECK,
+         "Solve Plane 2 LP, MILP, or convex QP problems via HiGHS 1.16.1 (cgroup-pinned threads) with exact fallback, emitting OPTIMAL_SAT "
+         "primal/dual solutions or UNSAT minimal core witness (ADR-0021 / LOGOS-227).",
+         _object({"problem": {"type": "object"},
+                  "threads": {"type": "integer", "minimum": 1, "maximum": 64},
+                  "timeout_ms": {"type": "integer", "minimum": 50, "maximum": 60_000},
+                  "seconds": SECONDS},
+                 ("problem",)), solve_highs_tool),
+    Tool("rank_inbox_blockers", CHECK,
+         "Solve Plane 2 Clingo ASP /inbox-triage blocker dependency ranking (#043) with transitive unblock impact and cycle UNSAT core extraction (ADR-0021 / LOGOS-226).",
+         _object({"items": {"type": "array", "minItems": 1, "maxItems": 2000, "items": {"type": "object"}},
+                  "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "require_acyclic": {"type": "boolean"},
+                  "seconds": SECONDS},
+                 ("items",)), rank_inbox_blockers_tool),
+    Tool("check_normative_rules", PROVE,
+         "Lower ADR-008 normative_rule SPDX license matrices (#128) and regulatory control crosswalks (#129) into live Z3 5.5.0 checks (ADR-0021 / LOGOS-229).",
+         _object({"normative_spec": {"type": "object"},
+                  "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "seconds": SECONDS},
+                 ("normative_spec",)), check_normative_rules_tool),
+    Tool("run_hw_formal_lec", PROVE,
+         "Run Plane 3 SymbiYosys + Bitwuzla SVA BMC/k-induction & eqy LEC with mandatory cover non-vacuity gate, emitting COI logos.witness-v1 and logos.envelope-v1 (ADR-0021 / LOGOS-233).",
+         _object({"hw_spec": {"type": "object"},
+                  "seconds": SECONDS},
+                 ("hw_spec",)), run_hw_formal_lec_tool),
+    Tool("emit_rdl", CHECK,
+         "Folded Glossa (logos emit-rdl): lower SystemRDL / IP-XACT specs into matching SystemVerilog CSR + Rust PAC + C header stamped with systemrdl_sha256 (ADR-0021 / LOGOS-236).",
+         _object({"rdl": {"oneOf": [{"type": "object"}, {"type": "string", "minLength": 1}]},
+                  "seconds": SECONDS},
+                 ("rdl",)), emit_rdl_tool),
+    Tool("run_bitemporal_kg_rules", CHECK,
+         "Evaluate Plane 1 stratified ADR-009 bitemporal KG Soufflé templates (ownership_rollup, bitemporal_conflict) returning cited assertion_id[] receipts (ADR-0021 / LOGOS-228).",
+         _object({"pack_id": {"enum": ["ownership_rollup", "bitemporal_conflict"]},
+                  "facts": {"type": "object"},
+                  "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "seconds": SECONDS},
+                 ("pack_id", "facts")), run_bitemporal_kg_rules_tool),
 )}
 
 

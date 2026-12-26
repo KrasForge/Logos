@@ -18,7 +18,10 @@ STEGANOS = "logos.steganos-check-v1"
 RECEIPT = "logos.receipt-v1"
 COUNTEREXAMPLE = "logos.counterexample-v1"
 BINDING = "logos.binding-v1"
-ALL = (MODEL, DATALOG, OPT, STEGANOS, RECEIPT, COUNTEREXAMPLE, BINDING)
+ARCH_VERDICT = "logos.arch_verdict-v1"
+WITNESS = "logos.witness-v1"
+ENVELOPE = "logos.envelope-v1"
+ALL = (MODEL, DATALOG, OPT, STEGANOS, RECEIPT, COUNTEREXAMPLE, BINDING, ARCH_VERDICT, WITNESS, ENVELOPE)
 
 
 class LogosError(Exception):

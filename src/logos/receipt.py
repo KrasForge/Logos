@@ -12,13 +12,26 @@ from .contracts import RECEIPT, LogosError, digest, validate
 
 PROVEN = "PROVEN_UNBOUNDED"
 BOUNDED = "VERIFIED_BOUNDED"
+OPTIMAL_SAT = "OPTIMAL_SAT"
 REFUTED = "REFUTED"
+UNSAT = "UNSAT"
+VACUOUS_SPEC_ERROR = "VACUOUS_SPEC_ERROR"
+UNSOUND_AXIOM_ERROR = "UNSOUND_AXIOM_ERROR"
 UNKNOWN = "UNKNOWN_OR_TIMEOUT"
 #: From best to worst: a receipt is as good as its worst claim.
-ORDER = (PROVEN, BOUNDED, UNKNOWN, REFUTED)
-PASSING = frozenset({PROVEN, BOUNDED})
+ORDER = (PROVEN, BOUNDED, OPTIMAL_SAT, UNKNOWN, VACUOUS_SPEC_ERROR, UNSOUND_AXIOM_ERROR, UNSAT, REFUTED)
+PASSING = frozenset({PROVEN, BOUNDED, OPTIMAL_SAT})
 
-EXIT = {PROVEN: 0, BOUNDED: 0, REFUTED: 1, UNKNOWN: 3}
+EXIT = {
+    PROVEN: 0,
+    BOUNDED: 0,
+    OPTIMAL_SAT: 0,
+    REFUTED: 1,
+    UNSAT: 1,
+    UNKNOWN: 3,
+    VACUOUS_SPEC_ERROR: 3,
+    UNSOUND_AXIOM_ERROR: 3,
+}
 EXIT_STALE = 2
 
 
@@ -56,6 +69,13 @@ class Outcome:
     error: tuple[str, str] | None = None
     statistics: dict[str, Any] = field(default_factory=dict)
     result: Any = None
+    witness: dict[str, Any] | None = None
+    solver_digests: dict[str, str] | None = None
+    input_sha256: str | None = None
+    lean_axioms_used: list[str] | None = None
+    cover_obligations_satisfied: int | bool | None = None
+    bindings_sha256: str | None = None
+    heavy_flock_wait_ms: int | float | None = None
 
 
 def claim(name: str, status: str, detail: str = "") -> dict[str, Any]:
@@ -87,6 +107,20 @@ def issue(subject: Subject, backend: Backend, run: Callable[[], Outcome]) -> dic
         "issued_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "duration_ms": int((time.monotonic() - started) * 1000),
     }
+    if found.witness is not None:
+        receipt["witness"] = found.witness
+    if found.solver_digests is not None:
+        receipt["solver_digests"] = dict(found.solver_digests)
+    if found.input_sha256 is not None:
+        receipt["input_sha256"] = found.input_sha256
+    if found.lean_axioms_used is not None:
+        receipt["lean_axioms_used"] = list(found.lean_axioms_used)
+    if found.cover_obligations_satisfied is not None:
+        receipt["cover_obligations_satisfied"] = found.cover_obligations_satisfied
+    if found.bindings_sha256 is not None:
+        receipt["bindings_sha256"] = found.bindings_sha256
+    if found.heavy_flock_wait_ms is not None:
+        receipt["heavy_flock_wait_ms"] = found.heavy_flock_wait_ms
     return validate({**receipt, "receipt_id": digest(receipt)}, RECEIPT)
 
 

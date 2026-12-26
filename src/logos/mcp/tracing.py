@@ -90,6 +90,18 @@ _INT_KEYS = frozenset({
     "rpc.jsonrpc.error_code",
 })
 _BOOL_KEYS = frozenset({"logos.response.spilled"})
+_EXTRA_ALLOWED_KEYS: set[str] = set()
+_EXTRA_INT_KEYS: set[str] = set()
+
+
+def register_allowed_attribute(key: str, *, kind: str = "str") -> None:
+    """Register a zero-content metric/label attribute key into the span allowlist."""
+    lowered = key.lower()
+    if lowered in FORBIDDEN_CONTENT_KEYS or lowered.startswith(_FORBIDDEN_KEY_PREFIXES):
+        raise ValueError(f"cannot allowlist forbidden content key: {key!r}")
+    _EXTRA_ALLOWED_KEYS.add(key)
+    if kind == "int":
+        _EXTRA_INT_KEYS.add(key)
 
 _TRACEPARENT_RE = re.compile(r"^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})(?:-([0-9a-f-]+))?$")
 _SHA256_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
@@ -323,7 +335,7 @@ def sanitize_attributes(attributes: Mapping[str, Any]) -> dict[str, str | int | 
         lowered = key.lower()
         if lowered in FORBIDDEN_CONTENT_KEYS or lowered.startswith(_FORBIDDEN_KEY_PREFIXES):
             continue
-        if key not in ALLOWED_ATTRIBUTE_KEYS or value is None:
+        if (key not in ALLOWED_ATTRIBUTE_KEYS and key not in _EXTRA_ALLOWED_KEYS) or value is None:
             continue
         if key in _DIGEST_KEYS:
             if isinstance(value, str) and _SHA256_RE.fullmatch(value):
@@ -333,7 +345,7 @@ def sanitize_attributes(attributes: Mapping[str, Any]) -> dict[str, str | int | 
             if isinstance(value, bool):
                 clean[key] = value
             continue
-        if key in _INT_KEYS:
+        if key in _INT_KEYS or key in _EXTRA_INT_KEYS:
             if isinstance(value, int) and not isinstance(value, bool):
                 clean[key] = value
             continue
