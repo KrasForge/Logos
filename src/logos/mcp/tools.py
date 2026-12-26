@@ -10,7 +10,20 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from .. import __version__, assurance, chora_bridge, drift, hw, kernel, life, lower, mev, modulo_custody, ops
+from .. import (
+    __version__,
+    assurance,
+    chora_bridge,
+    drift,
+    hw,
+    kernel,
+    laplace_bridge,
+    life,
+    lower,
+    mev,
+    modulo_custody,
+    ops,
+)
 from ..catalog import Catalog, check_document
 from ..contracts import DATALOG, MODEL, OPT, STEGANOS, LogosError, canonical, digest
 from ..counterexample import export
@@ -466,6 +479,35 @@ def run_bitemporal_kg_rules_tool(service: Service, given: dict[str, Any]) -> dic
     )
 
 
+def verify_laplace_snapshot_store_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return laplace_bridge.verify_snapshot_store(
+        snapshot_store_c=given.get("snapshot_store_c"),
+        snapshot_store_path=given.get("snapshot_store_path"),
+        ab_superblock_h=given.get("ab_superblock_h"),
+        ab_superblock_path=given.get("ab_superblock_path"),
+        barrier_enabled=given.get("barrier_enabled"),
+        two_copies=given.get("two_copies"),
+        clear_commits=given.get("clear_commits"),
+        run_lean=bool(given.get("run_lean", True)),
+        run_glossa=bool(given.get("run_glossa", True)),
+        run_cbmc=bool(given.get("run_cbmc", True)),
+        name=str(given.get("name", "SuperblockRecovery")),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
+def export_laplace_schedule_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return laplace_bridge.export_laplace_schedule_receipt(
+        given["witness"],
+        master_seed=int(given.get("master_seed", laplace_bridge.DEFAULT_MASTER_SEED)),
+        quantum_rbc=int(given.get("quantum_rbc", laplace_bridge.DEFAULT_QUANTUM_RBC)),
+        virtual_clock_start_ns=int(
+            given.get("virtual_clock_start_ns", laplace_bridge.DEFAULT_VIRTUAL_CLOCK_START_NS)
+        ),
+        x_scramble_mode=str(given.get("x_scramble_mode", laplace_bridge.DEFAULT_X_SCRAMBLE_MODE)),
+    )
+
+
 TOOLS = {tool.name: tool for tool in (
     Tool("run_model_check", PROVE,
          "Check a state machine: every reachable state is explored, and a violated property comes with a shortest run that violates it. "
@@ -713,6 +755,31 @@ TOOLS = {tool.name: tool for tool in (
                   "name": {"type": "string", "minLength": 1, "maxLength": 100},
                   "seconds": SECONDS},
                  ("pack_id", "facts")), run_bitemporal_kg_rules_tool),
+    Tool("verify_laplace_snapshot_store", PROVE,
+         "Self-verify Laplace kernel/snapshot_store.c flush-barrier & superblock generation monotonicity invariants via CBMC harness, Z3 5.5.0 BV/induction proof, "
+         "Lean 4.36.0+ standard-axiom check, and Folded Glossa Rust/C BFS conformance; refutes reverted flush barriers with logos.witness-v1 (ADR-0022 / LAPLACE-301, 315).",
+         _object({"snapshot_store_c": TEXT,
+                  "snapshot_store_path": {"type": "string", "minLength": 1, "maxLength": 4096},
+                  "ab_superblock_h": TEXT,
+                  "ab_superblock_path": {"type": "string", "minLength": 1, "maxLength": 4096},
+                  "barrier_enabled": {"type": "boolean"},
+                  "two_copies": {"type": "boolean"},
+                  "clear_commits": {"type": "boolean"},
+                  "run_lean": {"type": "boolean"},
+                  "run_glossa": {"type": "boolean"},
+                  "run_cbmc": {"type": "boolean"},
+                  "name": {"type": "string", "minLength": 1, "maxLength": 100},
+                  "seconds": SECONDS}), verify_laplace_snapshot_store_tool),
+    Tool("export_laplace_schedule", CHECK,
+         "Convert a normalized logos.witness-v1 (witness_kind: 'state_trace') directly into a schema-validated laplace.schedule-v1 deterministic fault/preemption schedule "
+         "with zero manual translation; fails closed on non-state_trace witnesses (ADR-0022 / LAPLACE-302).",
+         _object({"witness": {"type": "object"},
+                  "master_seed": {"type": "integer", "minimum": 0},
+                  "quantum_rbc": {"type": "integer", "minimum": 1},
+                  "virtual_clock_start_ns": {"type": "integer", "minimum": 0},
+                  "x_scramble_mode": {"enum": ["seeded_splitmix64", "alternating_0xAAAA5555", "disabled"]},
+                  "seconds": SECONDS},
+                 ("witness",)), export_laplace_schedule_tool),
 )}
 
 
