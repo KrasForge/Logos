@@ -4,6 +4,7 @@
 //   1. CHORA-ARCH-001..003: chora_core zero-I/O, core/shell firewall, FP flags
 //   2. PRAXIS-ARCH-001: Praxis kernel zero-third-party / sibling-repo dependency rule
 //   3. MODULO-ARCH-001..004 & COUNT: ADR-0020 200-plugin custody firewall
+//   4. CAREER-ARCH-001: ADR-0023 submit lock of the browser cell and the locks of its profile
 // ============================================================================
 
 // --- Chora Core EDB ---
@@ -28,6 +29,14 @@
 .input core_unit, shell_unit, unit_include, local_include_edge, core_compile_flag
 .input praxis_kernel_unit, praxis_import, praxis_stdlib_allowlist
 .input plugin_manifest, plugin_import, plugin_sql_permission, wasm_binary_import, registered_plugin_count
+
+// --- Career browser cell EDB (ADR-0023) ---
+.decl browser_driver_unit(file: symbol)
+.decl browser_driver_lock(file: symbol)               // imports the submit lock at module level, outside any condition
+.decl career_browser_profile(file: symbol)
+.decl career_browser_locked(file: symbol, key: symbol) // the key can only be true
+.decl career_browser_shell_scope(file: symbol, scope: symbol)
+.input browser_driver_unit, browser_driver_lock, career_browser_profile, career_browser_locked, career_browser_shell_scope
 
 .decl arch_violation(rule_id: symbol, subject_id: symbol, file: symbol, line: number, detail: symbol)
 .output arch_violation
@@ -85,6 +94,23 @@ arch_violation("PRAXIS-ARCH-001", File, File, Line, cat("Praxis kernel imports n
     praxis_kernel_unit(File),
     praxis_import(File, Line, Pkg),
     !praxis_stdlib_allowlist(Pkg).
+
+// --- ADR-0023: a driver without the submit lock could send an application nobody has signed ---
+arch_violation("CAREER-ARCH-001", File, File, 1, "browser driver does not import the submit lock unconditionally") :-
+    browser_driver_unit(File),
+    !browser_driver_lock(File).
+
+.decl career_browser_required(key: symbol)
+career_browser_required("forbid_workspace_exec_shell").
+career_browser_required("local_only_parquet").
+
+arch_violation("CAREER-ARCH-001", File, File, 1, cat("career-browser profile does not lock to true: ", Key)) :-
+    career_browser_profile(File),
+    career_browser_required(Key),
+    !career_browser_locked(File, Key).
+
+arch_violation("CAREER-ARCH-001", File, File, 1, cat("career-browser profile grants a shell: ", Scope)) :-
+    career_browser_shell_scope(File, Scope).
 
 // --- Modulo ADR-0020 200-plugin invariants ---
 .decl forbidden_raw_io(mod: symbol)

@@ -56,6 +56,7 @@ FAST_OPERATIONS = frozenset({
     "inbox_triage",
     "rank_inbox_blockers",
     "plan_cycle",
+    "filter_vacancies",
     "highs_small",
     "z3_single_guard",
     "emit_rdl",

@@ -47,6 +47,7 @@ ALL = {
     "verify_pcb_power_tree",
     "diff_policy_reachability",
     "plan_modulo_cycle",
+    "filter_career_vacancies",
     "check_modulo_custody",
     "check_chora_arch_firewall",
     "preflight_chora_falsify",

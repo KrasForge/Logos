@@ -77,6 +77,7 @@ _RULE_SEVERITY: dict[str, str] = {
     "CHORA-ARCH-002": "CRITICAL",
     "CHORA-ARCH-003": "HIGH",
     "PRAXIS-ARCH-001": "CRITICAL",
+    "CAREER-ARCH-001": "CRITICAL",
     "HW-CDC-001": "CRITICAL",
     "HW-CDC-002": "HIGH",
     "HW-RST-001": "CRITICAL",
@@ -84,6 +85,11 @@ _RULE_SEVERITY: dict[str, str] = {
     "HW-TROJAN-001": "CRITICAL",
     "HW-LOCK-001": "HIGH",
 }
+
+
+#: Tools that run what the model writes. The browser cell reads hostile pages, so its profile has none of them.
+_SHELL_TOOLS = frozenset({"workspace_exec", "exec", "shell", "bash", "run_shell"})
+_CAREER_BROWSER_REQUIRED = ("forbid_workspace_exec_shell", "local_only_parquet")
 
 
 def packs_dir() -> Path:
@@ -377,6 +383,21 @@ def _eval_arch_aristoteles_py(facts: Mapping[str, Sequence[Sequence[Any]]]) -> t
         if fpath in praxis_units and pkg not in praxis_allow:
             add("PRAXIS-ARCH-001", fpath, fpath, line, f"Praxis kernel imports non-stdlib dependency: {pkg}")
 
+    # ADR-0023: the submit lock of the browser cell and the locks of its profile
+    locked_drivers = {str(r[0]) for r in facts.get("browser_driver_lock", ())}
+    for row in facts.get("browser_driver_unit", ()):
+        if (fpath := str(row[0])) not in locked_drivers:
+            add("CAREER-ARCH-001", fpath, fpath, 1, "browser driver does not import the submit lock unconditionally")
+    locked_keys = {(str(r[0]), str(r[1])) for r in facts.get("career_browser_locked", ())}
+    for row in facts.get("career_browser_profile", ()):
+        fpath = str(row[0])
+        for key in _CAREER_BROWSER_REQUIRED:
+            if (fpath, key) not in locked_keys:
+                add("CAREER-ARCH-001", fpath, fpath, 1, f"career-browser profile does not lock to true: {key}")
+    for row in facts.get("career_browser_shell_scope", ()):
+        fpath, scope = str(row[0]), str(row[1])
+        add("CAREER-ARCH-001", fpath, fpath, 1, f"career-browser profile grants a shell: {scope}")
+
     violations.sort(key=lambda v: (v["rule_id"], v["subject_id"], v["file"], v["line"], v["message"]))
     return violations, plugin_nums
 
@@ -520,6 +541,7 @@ def check_arch(
         expected_rels = (
             "core_unit", "shell_unit", "unit_include", "local_include_edge", "core_compile_flag",
             "praxis_kernel_unit", "praxis_import", "praxis_stdlib_allowlist",
+            "browser_driver_unit", "browser_driver_lock", "career_browser_profile", "career_browser_locked", "career_browser_shell_scope",
             "plugin_manifest", "plugin_import", "plugin_sql_permission", "wasm_binary_import", "registered_plugin_count",
         )
     else:
@@ -615,6 +637,11 @@ def check_arch_all_repos(
         "core_compile_flag": [],
         "praxis_kernel_unit": [],
         "praxis_import": [],
+        "browser_driver_unit": [],
+        "browser_driver_lock": [],
+        "career_browser_profile": [],
+        "career_browser_locked": [],
+        "career_browser_shell_scope": [],
         "praxis_stdlib_allowlist": [[m] for m in sorted(set(sys.stdlib_module_names) | {"praxis", "__future__"})],
         "plugin_manifest": [],
         "plugin_import": [],
@@ -685,6 +712,34 @@ def check_arch_all_repos(
                         str(cfg_path),
                         f"sovereign-ops-life.config.toml references non-canonical plugin ID {pid!r}",
                     )
+
+    # 2b. ADR-0023 browser cell: every driver takes the submit lock, and the profile cannot be loosened
+    if techne_dir is not None:
+        for driver in sorted((techne_dir / "src" / "techne" / "browser_cell" / "drivers").glob("*.py")):
+            rel = str(driver.relative_to(techne_dir))
+            facts["browser_driver_unit"].append([rel])
+            try:
+                body = ast.parse(driver.read_text(encoding="utf-8"), filename=rel).body
+            except SyntaxError as exc:
+                add_extra("CAREER-ARCH-001", "CRITICAL", rel, rel, f"SyntaxError: {exc}")
+                continue
+            # Only the top level of the module: an import inside ``if`` or ``try`` is one that may not happen.
+            if any(isinstance(node, ast.ImportFrom) and (node.module or "").endswith("submit_lock") for node in body):
+                facts["browser_driver_lock"].append([rel])
+        for name in ("career-browser", "career-sender"):
+            browser_profile = techne_dir / "profiles" / f"{name}.toml"
+            if not browser_profile.is_file():
+                continue
+            rel = str(browser_profile.relative_to(techne_dir))
+            facts["career_browser_profile"].append([rel])
+            profile = tomllib.loads(browser_profile.read_text(encoding="utf-8"))
+            for key, spec in profile.get("inputs", {}).items():
+                if spec.get("default") is True and spec.get("choices") == [True]:
+                    facts["career_browser_locked"].append([rel, str(key)])
+            # A profile without ``tools`` has all tools of a run, the shell among them.
+            for scope in {*profile.get("tools", ["workspace_exec"]), *profile.get("scopes", []), *(s for phase in profile.get("phases", {}).values() for s in phase)}:
+                if str(scope).split("/")[-1] in _SHELL_TOOLS or str(scope).endswith("/*"):
+                    facts["career_browser_shell_scope"].append([rel, str(scope)])
 
     # 3. Praxis stdlib-only kernel AST firewall (excludes observability/eval extra which depends on duckdb/yaml)
     if praxis_dir is not None:
