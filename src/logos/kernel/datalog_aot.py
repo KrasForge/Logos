@@ -726,8 +726,10 @@ def check_arch_all_repos(
             # Only the top level of the module: an import inside ``if`` or ``try`` is one that may not happen.
             if any(isinstance(node, ast.ImportFrom) and (node.module or "").endswith("submit_lock") for node in body):
                 facts["browser_driver_lock"].append([rel])
-        browser_profile = techne_dir / "profiles" / "career-browser.toml"
-        if browser_profile.is_file():
+        for name in ("career-browser", "career-sender"):
+            browser_profile = techne_dir / "profiles" / f"{name}.toml"
+            if not browser_profile.is_file():
+                continue
             rel = str(browser_profile.relative_to(techne_dir))
             facts["career_browser_profile"].append([rel])
             profile = tomllib.loads(browser_profile.read_text(encoding="utf-8"))

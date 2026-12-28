@@ -64,6 +64,16 @@ def test_a_loosened_profile_is_refused(tmp_path, old, new, message):
     assert found(tmp_path, profile=PROFILE.replace(old, new)) == [message]
 
 
+def test_the_agent_that_sends_has_the_same_locks(tmp_path):
+    assert found(tmp_path) == []
+    sender = tmp_path / "Techne/profiles/career-sender.toml"
+    sender.write_text(PROFILE.replace('"browser/fill_fields"', '"tools/bash"'))
+    verdict = check_arch_all_repos(repo_overrides={"Techne": tmp_path / "Techne", **{n: tmp_path / "empty" for n in ("Modulo", "Praxis", "Chora")}},
+                                   workspace_root=tmp_path / "empty")
+    assert [(v["file"], v["message"]) for v in verdict["violations"] if v["rule_id"] == "CAREER-ARCH-001"] == [
+        ("profiles/career-sender.toml", "career-browser profile grants a shell: tools/bash")]
+
+
 def test_souffle_says_the_same(tmp_path):
     souffle = shutil.which("souffle")
     if souffle is None:
