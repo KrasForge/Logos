@@ -336,6 +336,18 @@ def plan_modulo_cycle_tool(service: Service, given: dict[str, Any]) -> dict[str,
     )
 
 
+def filter_career_vacancies_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
+    return life.filter_vacancies(
+        given["conditions"],
+        given["vacancies"],
+        conflicts=given["conflicts"],
+        as_of=given["as_of"],
+        applications=given.get("applications", ()),
+        fx=given.get("fx"),
+        limits=service.limits(given.get("seconds")),
+    )
+
+
 def check_modulo_custody_tool(service: Service, given: dict[str, Any]) -> dict[str, Any]:
     return modulo_custody.check_modulo_custody(
         given["plugins"],
@@ -650,6 +662,13 @@ TOOLS = {tool.name: tool for tool in (
          _object({"cycle_spec": {"type": "object"}, "name": {"type": "string", "minLength": 1, "maxLength": 100},
                   "use_clingo": {"type": "boolean"}, "seconds": SECONDS},
                  ("cycle_spec",)), plan_modulo_cycle_tool),
+    Tool("filter_career_vacancies", CHECK,
+         "Say which vacancies meet the owner's hard conditions (places, permits, languages, salary floor, blocked employers, cooldown) and that their "
+         "employer is no client under NDA. For local callers: `conditions` come from the personal vault and must not pass through a cloud model.",
+         _object({"conditions": {"type": "object"}, "vacancies": {"type": "array", "minItems": 1, "maxItems": 5000, "items": {"type": "object"}},
+                  "conflicts": {"type": "array", "maxItems": 5000, "items": {"type": "object"}}, "as_of": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+                  "applications": {"type": "array", "items": {"type": "object"}}, "fx": {"type": "object"}, "seconds": SECONDS},
+                 ("conditions", "vacancies", "conflicts", "as_of")), filter_career_vacancies_tool),
     Tool("check_modulo_custody", CHECK,
          "Evaluate stratified Soufflé 2.5 pack-modulo-custody-v1.dl across Modulo plugin manifests enforcing all 4 ADR-0020 custody invariants: "
          "no direct pg/neo4j-driver/std::fs bypass (SAB-LIFE-03), stateless_projector zero SQL writes, WASM zero-ambient-authority, and Plugin #201 closure gate.",
